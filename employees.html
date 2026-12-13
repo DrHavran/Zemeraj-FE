@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Zaměstnanci – ZAMĚRAJ</title>
+  <title>Zaměstnanci – ZEMĚRÁJ</title>
   <link rel="stylesheet" href="css/main.css">
   <link rel="stylesheet" href="css/layout.css">
   <link rel="stylesheet" href="css/components.css">
@@ -15,11 +15,66 @@
       <p class="page-header__lead">Přehled zaměstnanců podle společností.</p>
     </header>
 
-    <section class="placeholder">
-      <p>Zde se zobrazí seznam zaměstnanců.</p>
+    <section class="card filters" aria-label="Vyhledávání a filtry">
+      <div class="field filters__search">
+        <label class="field__label" for="employee-search">Hledat</label>
+        <input class="field__input" id="employee-search" type="search" placeholder="Jméno, e-mail nebo telefon" autocomplete="off">
+      </div>
+
+      <div class="field filters__company">
+        <label class="field__label" for="company-filter">Firma</label>
+        <select class="field__input" id="company-filter">
+          <option value="">Všechny firmy</option>
+        </select>
+      </div>
+
+      <label class="checkbox filters__active" for="active-only">
+        <input class="checkbox__input" id="active-only" type="checkbox">
+        <span>Pouze aktivní zaměstnanci</span>
+      </label>
     </section>
+
+    <p class="filters-summary" id="employee-count" role="status" aria-live="polite" hidden></p>
+
+    <div class="table-wrap">
+      <table class="data-table" aria-label="Seznam zaměstnanců">
+        <thead>
+          <tr>
+            <th scope="col" aria-sort="none">
+              <button class="table-sort" type="button" data-sort="first_name">
+                Jméno<span class="table-sort__arrow" aria-hidden="true"></span>
+              </button>
+            </th>
+            <th scope="col" aria-sort="ascending">
+              <button class="table-sort" type="button" data-sort="last_name">
+                Příjmení<span class="table-sort__arrow" aria-hidden="true">↑</span>
+              </button>
+            </th>
+            <th scope="col">E-mail</th>
+            <th scope="col">Telefon</th>
+            <th scope="col" aria-sort="none">
+              <button class="table-sort" type="button" data-sort="company">
+                Firma<span class="table-sort__arrow" aria-hidden="true"></span>
+              </button>
+            </th>
+            <th scope="col" aria-sort="none">
+              <button class="table-sort" type="button" data-sort="hourly_rate">
+                Hodinová sazba<span class="table-sort__arrow" aria-hidden="true"></span>
+              </button>
+            </th>
+            <th scope="col">Stav</th>
+          </tr>
+        </thead>
+        <tbody id="employee-rows">
+          <tr>
+            <td class="table__state" colspan="7">Načítání zaměstnanců…</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </main>
 
   <script type="module" src="js/layout.js"></script>
+  <script type="module" src="js/pages/employees.js"></script>
 </body>
 </html>

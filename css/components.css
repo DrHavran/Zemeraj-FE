@@ -1,4 +1,4 @@
-/* Reusable UI components: cards, page headers, forms and buttons. */
+/* Reusable UI components: cards, page headers, tables, forms and buttons. */
 
 .card {
   padding: var(--space-6);
@@ -17,6 +17,11 @@
   color: var(--color-text-muted);
 }
 
+.page-header__breadcrumb {
+  margin-bottom: var(--space-3);
+  font-size: var(--font-size-sm);
+}
+
 .placeholder {
   padding: var(--space-8) var(--space-6);
   background-color: var(--color-surface-muted);
@@ -28,6 +33,317 @@
 
 .placeholder p {
   margin-bottom: 0;
+}
+
+/* Tables */
+
+.table-wrap {
+  overflow-x: auto;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-sm);
+}
+
+.data-table th,
+.data-table td {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.data-table thead th {
+  background-color: var(--color-surface-muted);
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+.data-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.data-table__row {
+  cursor: pointer;
+}
+
+.data-table__row:hover,
+.data-table__row:focus-within {
+  background-color: var(--color-surface-muted);
+}
+
+.data-table__row--inactive td {
+  color: var(--color-text-muted);
+}
+
+.data-table__row--inactive .table__link {
+  color: var(--color-text-muted);
+}
+
+/* Attendance rows are read-only, so they must not look clickable. */
+
+.attendance-row--weekend td {
+  background-color: var(--color-surface-muted);
+  color: var(--color-text-muted);
+}
+
+.attendance-table td:last-child,
+.attendance-table th:last-child {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.table__link {
+  font-weight: 600;
+}
+
+.table__state {
+  padding: var(--space-7) var(--space-4);
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.table__state p {
+  margin-bottom: var(--space-3);
+}
+
+.table__state p:last-child {
+  margin-bottom: 0;
+}
+
+.table-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.table-sort:hover {
+  color: var(--color-text);
+}
+
+.data-table th[aria-sort="ascending"] .table-sort,
+.data-table th[aria-sort="descending"] .table-sort {
+  color: var(--color-text);
+}
+
+.table-sort__arrow {
+  font-size: 0.75em;
+  line-height: 1;
+}
+
+/* Status */
+
+.status-badge {
+  display: inline-block;
+  padding: var(--space-1) var(--space-2);
+  border-radius: 999px;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.status-badge--active {
+  background-color: var(--color-success-soft);
+  color: var(--color-success);
+}
+
+.status-badge--inactive {
+  background-color: var(--color-surface-muted);
+  color: var(--color-text-muted);
+}
+
+/* Filters */
+
+.filters {
+  display: grid;
+  grid-template-columns: minmax(14rem, 2fr) minmax(12rem, 1fr) auto;
+  gap: var(--space-4);
+  align-items: end;
+  margin-bottom: var(--space-3);
+}
+
+.filters--attendance,
+.filters--payroll {
+  grid-template-columns:
+    minmax(12rem, 1.4fr)
+    minmax(14rem, 2fr)
+    minmax(8rem, 1fr)
+    minmax(6rem, 0.7fr);
+}
+
+.attendance-notice {
+  margin-bottom: var(--space-4);
+}
+
+.attendance-summary {
+  margin-top: var(--space-5);
+}
+
+.attendance-summary__title {
+  margin-bottom: var(--space-4);
+  font-size: var(--font-size-lg);
+}
+
+.attendance-summary__list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+}
+
+.attendance-summary__item {
+  padding: var(--space-4);
+  background-color: var(--color-surface-muted);
+  border-radius: var(--radius-sm);
+}
+
+.attendance-summary__label {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.attendance-summary__value {
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.filters-summary {
+  margin-bottom: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+/* Payroll */
+
+.payroll-notice {
+  margin-bottom: var(--space-4);
+}
+
+.payroll-no-record {
+  text-align: center;
+}
+
+.payroll-no-record__message {
+  margin-bottom: var(--space-4);
+  color: var(--color-text-muted);
+}
+
+.payroll-record__header,
+.payroll-form__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+
+.payroll-record__title,
+.payroll-form__header h2 {
+  margin-bottom: var(--space-1);
+  font-size: var(--font-size-lg);
+}
+
+.payroll-record__meta,
+.payroll-form__meta {
+  margin-bottom: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.payroll-values {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.payroll-values__item {
+  padding: var(--space-3) var(--space-4);
+  background-color: var(--color-surface-muted);
+  border-radius: var(--radius-sm);
+}
+
+.payroll-values__label {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.payroll-values__value {
+  margin: var(--space-1) 0 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.payroll-derived {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.payroll-form-panel .payroll-derived {
+  margin-top: 0;
+  margin-bottom: var(--space-4);
+  padding: var(--space-4);
+  background-color: var(--color-surface-muted);
+  border-top: 0;
+  border-radius: var(--radius-sm);
+}
+
+.payroll-derived__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 12rem;
+  padding: var(--space-3) var(--space-4);
+  background-color: var(--color-primary-soft);
+  border-radius: var(--radius-sm);
+}
+
+.payroll-derived__label {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.payroll-derived__value {
+  font-variant-numeric: tabular-nums;
+}
+
+.field__label-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.form-info {
+  margin-bottom: var(--space-4);
+  padding: var(--space-3);
+  background-color: var(--color-primary-soft);
+  border: 1px solid #c9d8f2;
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
 }
 
 /* Forms */
@@ -42,6 +358,12 @@
   color: var(--color-text);
   font-size: var(--font-size-sm);
   font-weight: 600;
+}
+
+.field__hint {
+  margin-bottom: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
 }
 
 .field__input {
@@ -62,14 +384,92 @@
   box-shadow: var(--focus-ring);
 }
 
-.form-error {
+.field__input[aria-invalid="true"] {
+  border-color: var(--color-danger);
+}
+
+.field__input[aria-invalid="true"]:focus-visible {
+  box-shadow: 0 0 0 3px rgb(180 35 24 / 20%);
+}
+
+.checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.checkbox__input {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--color-primary);
+  cursor: pointer;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.form-grid__full {
+  grid-column: 1 / -1;
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.form-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  font-size: var(--font-size-sm);
+}
+
+.form-error,
+.form-success {
   margin-bottom: 0;
   padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-sm);
+}
+
+.form-error {
   background-color: var(--color-danger-soft);
   border: 1px solid #f0c8c4;
-  border-radius: var(--radius-sm);
   color: var(--color-danger);
-  font-size: var(--font-size-sm);
+}
+
+.form-success {
+  background-color: var(--color-success-soft);
+  border: 1px solid #b8dfc4;
+  color: var(--color-success);
+}
+
+/* State panels for loading, empty and error content */
+
+.state-panel {
+  text-align: center;
+}
+
+.state-panel__title {
+  margin-bottom: var(--space-2);
+  font-size: var(--font-size-lg);
+}
+
+.state-panel__message {
+  margin-bottom: 0;
+  color: var(--color-text-muted);
+}
+
+.state-panel__message + .btn {
+  margin-top: var(--space-4);
 }
 
 /* Buttons */
@@ -108,6 +508,32 @@
 .btn--primary:hover {
   background-color: var(--color-primary-hover);
   border-color: var(--color-primary-hover);
+}
+
+.btn--secondary {
+  background-color: var(--color-surface);
+  border-color: var(--color-border-strong);
+  color: var(--color-text);
+}
+
+.btn--secondary:hover {
+  background-color: var(--color-surface-muted);
+}
+
+.btn--danger {
+  background-color: var(--color-danger);
+  border-color: var(--color-danger);
+  color: var(--color-surface);
+}
+
+.btn--danger:hover {
+  background-color: var(--color-danger-hover);
+  border-color: var(--color-danger-hover);
+}
+
+.btn--compact {
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--font-size-sm);
 }
 
 .btn--block {

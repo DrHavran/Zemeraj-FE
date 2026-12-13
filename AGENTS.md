@@ -1,8 +1,9 @@
-# Zemeraj-FE agent guide
+# Zeměráj FE agent guide
 
-Front end for ZAMĚRAJ, a small administration app for employee attendance and
+Front end for Zeměráj, a small administration app for employee attendance and
 monthly payroll. This document defines conventions and permanent product
-requirements. Read it before making changes.
+requirements. Read it before making changes. The repository is named
+`Zemeraj-FE`; do not rename it or change the deployment paths.
 
 ## Technical constraints
 
@@ -13,13 +14,18 @@ requirements. Read it before making changes.
 - The site must be directly deployable to GitHub Pages using relative paths.
 - All visible UI content must be in Czech.
 - Source code, comments, filenames and documentation must be in English.
-- Supabase provides authentication now and will provide database access later.
+- Supabase provides authentication and database access. All queries run as the
+  signed-in user and rely on the existing RLS policies.
 
 ## Current scope
 
-Stage 3 (Supabase integration and authentication) is implemented. Employee,
-attendance and payroll functionality, database queries, mock data, registration
-and password recovery are not implemented yet.
+Stage 6 (monthly payroll management) is implemented: a payroll page can view,
+create, edit and delete monthly payroll records, with defaults derived from
+attendance. Stage 5 attendance viewing and Stage 4 employee management are
+complete, including optional company assignment and hourly rate. Google Sheets
+export, net or gross salary calculations, statutory payroll calculations,
+employee creation and deletion, attendance editing, mock data, registration and
+password recovery are not implemented yet.
 
 ## Authentication
 
@@ -64,31 +70,150 @@ modify the database or its policies.
 ### Companies and employees
 
 - Companies are separate database entities.
-- Employees belong to exactly one company.
+- Employees belong to at most one company. Company assignment is optional.
 - Employees have first name, last name, email, phone, company, hourly rate and
-  active status.
+  active status. Email, phone, company and hourly rate may be `null`.
 - The employee listing supports searching, sorting, company filtering and
   active-only filtering.
 - Employees can be edited but not created or deleted through the UI for now.
+- Inactive employees are visually muted and marked "Neaktivní"; active
+  employees are marked "Aktivní".
+- Employee names in the listing are links to `employee.html?id=<uuid>` and must
+  stay keyboard accessible. Rows may also be clickable as an enhancement.
+- Search is case-insensitive and Czech diacritic-insensitive, and covers first
+  name, last name, full name, email and phone. Sorting by name, surname, company
+  and hourly rate uses Czech locale rules; the default is surname ascending.
+- The company filter offers "Všechny firmy" and "Nezařazeno" (employees without
+  a company).
+- Employees without an hourly rate sort last when sorting by rate in either
+  direction. A missing rate must never be displayed or treated as zero; an
+  explicitly entered zero is a valid rate.
+- Missing email, phone, company and hourly rate values are displayed as an em
+  dash (—) in the employee table.
+- Load complete result sets page by page instead of relying on the Supabase
+  default row limit.
+- The detail page reads the employee UUID from the `id` query parameter and
+  handles a missing, invalid or nonexistent identifier gracefully.
+- Editable fields are first name, last name, email, phone, company, hourly rate
+  and active status. Never change the employee UUID.
+- First name and last name are required. Email is validated when present.
+  Phone numbers are text. Company assignment is optional, but a selected
+  company must exist. The hourly rate is optional; when provided it must be
+  finite, non-negative, have at most two decimal places and fit `numeric(10,2)`.
+- The detail company dropdown offers "Nezařazeno" for no company.
+- Trim surrounding whitespace and store empty email, phone, company and hourly
+  rate values as `null`.
+- Disable the save button while saving, keep entered values on failure, and only
+  show "Změny byly úspěšně uloženy." after the database confirms that the
+  intended employee row was updated.
+- Do not implement employee creation or deletion yet.
+
+### Data access
+
+- Keep reusable database queries in `js/services/`.
+- Page modules must run the shared authentication guard first and only request
+  data after a session is confirmed.
+- Render database values with safe DOM methods such as `textContent`. Never
+  interpolate employee or company values into `innerHTML`.
+- Do not hardcode employee or company identifiers.
 
 ### Attendance
 
 - Attendance records are read-only, with one record per employee per day.
 - Attendance contains work date, arrival time, departure time and worked
-  minutes.
+  minutes. `worked_minutes` is stored and must never be recalculated from the
+  arrival and departure times.
+- Authenticated users have SELECT permission only. Do not add attendance
+  creation, editing or deletion yet.
+- The attendance page selects an employee, month and year. It defaults to the
+  current month and year and never selects an arbitrary employee.
+- The employee selector includes active and inactive employees, marks inactive
+  employees, and supports Czech diacritic-insensitive search by name. Employees
+  are sorted by surname using Czech locale rules.
+- The page supports `attendance.html?employeeId=<uuid>` and selects the linked
+  employee when the identifier is valid. Invalid or unknown identifiers show a
+  Czech message and leave the selection empty.
+- Attendance queries filter `work_date` by an inclusive first day of the
+  selected month and an exclusive first day of the following month, including
+  the December-to-January transition.
+- Records are sorted by `work_date` ascending and rendered with Czech date
+  formatting, `HH:mm` times and `H:mm` durations. No rows are generated for
+  missing days.
+- Weekend rows are subtly distinguished from weekday rows. Weekends are derived
+  from the stored date without timezone shifts; public holidays are not treated
+  as weekends unless they fall on Saturday or Sunday.
+- The monthly summary reports weekday minutes, weekend minutes and total
+  minutes, aggregated from the stored `worked_minutes` values in integer
+  minutes. Weekend minutes are never included in the weekday total.
+- `aggregateAttendance` in `js/lib/attendance.js` is the reusable aggregation
+  function used by payroll prefilling.
+- Loading, empty, error and stale-response states must be handled with Czech
+  messages, including rapid employee, month or year changes.
 
 ### Payroll
 
+- The payroll page selects an employee, month and year. It defaults to the
+  current month and year and never selects an arbitrary employee.
+- The employee selector includes active and inactive employees, marks inactive
+  employees, supports Czech diacritic-insensitive search and sorts by surname
+  using Czech locale rules.
+- The page supports `payroll.html?employeeId=<uuid>` and selects the linked
+  employee when the identifier is valid. Invalid or unknown identifiers show a
+  Czech message and leave the selection empty.
 - Monthly payroll records are unique per employee, month and year.
-- Monthly payroll records can be created, viewed, edited and deleted.
+- Selecting a combination only queries the record. It must never insert one
+  automatically. When no record exists, show "Pro vybrané období neexistuje
+  mzdový výkaz." and a "Vytvořit výkaz" action.
+- Creating a record opens a form prefilled from the selected employee and their
+  attendance for the selected month:
+  - `worked_hours` is the weekday worked minutes divided by 60, rounded to two
+    decimal places.
+  - `weekend_hours` is the weekend worked minutes divided by 60, rounded to two
+    decimal places.
+  - `hourly_rate` is the employee's current rate.
+  - `weekend_hourly_supplement` is 10% of the hourly rate, rounded to two
+    decimal places.
+  - `vacation_pay`, `bonus` and `tax` start at zero.
+  - With no attendance records, both hours fields start at zero and a Czech
+    message explains that no attendance exists for the period.
+  - An attendance request failure must show an error and offer a retry. It must
+    never be treated as an empty attendance result.
+  - A missing employee hourly rate leaves the rate and supplement blank and
+    requires the user to enter valid values before saving.
+- Every prefilled field remains manually editable. While creating a record, a
+  change to the hourly rate updates the weekend supplement to 10% unless the
+  user has manually overridden the supplement. "Použít 10 %" restores the
+  default. Saved payroll values are never changed automatically.
+- Saved records display all stored fields. "Upravit výkaz" opens the form
+  populated exclusively from the saved record; editing must not re-derive values
+  from current attendance or the employee's current rate and must not
+  recalculate the supplement automatically.
+- Employee, month and year identify a record and must not be changed while
+  editing. "Uložit změny" saves and "Zrušit" discards changes without writing.
 - Regular and weekend worked hours are separate. Their sum represents total
-  worked hours.
-- The weekend hourly supplement defaults to 10% of the normal hourly rate.
-- Weekend hours are paid at the normal hourly rate plus the weekend supplement.
-- Payroll hours and rates are automatically prefilled but manually editable.
-- Vacation pay, bonuses and tax are monetary amounts in CZK.
-- Saved payroll records must remain independent of subsequent employee rate or
-  attendance changes.
+  worked hours. `weekend_hourly_supplement` stores only the additional payment,
+  so the effective weekend rate is the normal rate plus the supplement. Show
+  total hours and the effective weekend rate as derived information only; do not
+  store them.
+- Validate every payroll numeric field in Czech: required, finite, non-negative,
+  at most two decimal places and within `numeric(10,2)`. Explicit zero is valid
+  and empty input must not silently become zero. Accept Czech comma decimals.
+- Create with an explicit INSERT and edit with an UPDATE. Never use upsert.
+  Update and delete must target the exact selected record ID.
+- Confirm successful inserts, updates and deletions through the returned
+  database result. Handle duplicate employee/year/month errors with a Czech
+  message and a way to load the existing record.
+- Disable action and submission buttons while requests run and keep entered
+  values when saving fails.
+- Deleting requires explicit confirmation naming the employee and period. After
+  a successful deletion, return to the no-record state.
+- Loading, empty, error, saving, deleting and stale-response states must be
+  handled with Czech messages. Prevent stale responses from rendering a previous
+  employee or period, and prevent unsaved changes from being lost when leaving
+  the form or changing the selection.
+- Vacation pay, bonuses and tax are manually entered monetary amounts in CZK.
+  Do not implement net salary, gross salary, tax or statutory payroll
+  calculations.
 - Google Sheets export will be implemented later.
 
 ### Security and data
@@ -116,8 +241,21 @@ modify the database or its policies.
 │   ├── supabase.js     Shared Supabase client
 │   ├── auth.js         Shared authentication helpers and page guard
 │   ├── layout.js       Auth guard, shared sidebar and logout behavior
-│   └── pages/
-│       └── login.js    Login page behavior
+│   ├── lib/
+│   │   ├── attendance.js Shared date, duration and aggregation helpers
+│   │   ├── payroll.js    Shared payroll parsing, validation and formatting
+│   │   ├── selection.js  Shared employee, month and year selection helpers
+│   │   └── text.js       Shared text normalization for search
+│   ├── pages/
+│   │   ├── login.js    Login page behavior
+│   │   ├── employees.js Employee listing, search, filtering and sorting
+│   │   ├── employee.js  Employee detail loading, validation and saving
+│   │   ├── attendance.js Attendance selection, table and summary
+│   │   └── payroll.js   Payroll selection, viewing, editing and deletion
+│   └── services/
+│       ├── employees.js Employee and company queries
+│       ├── attendance.js Attendance queries
+│       └── payroll.js   Monthly payroll queries and mutations
 ├── AGENTS.md           This guide
 ├── README.md           Project overview and local preview instructions
 ├── .gitignore
@@ -137,6 +275,9 @@ modify the database or its policies.
 - Put page-specific behavior in `js/pages/<page>.js`.
 - Keep authentication logic in `js/auth.js`. Do not duplicate session checks in
   page modules.
+- Keep reusable database queries in `js/services/` and page-specific behavior in
+  `js/pages/`.
+- Reuse the existing CSS components and extend them only where necessary.
 - Keep the code simple and explicit. Avoid overengineering and unnecessary
   abstractions.
 - Do not commit, push or deploy changes automatically unless asked.

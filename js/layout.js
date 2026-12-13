@@ -20,7 +20,7 @@ function renderSidebar() {
   const sidebar = document.createElement("aside");
   sidebar.className = "sidebar";
   sidebar.innerHTML = `
-    <a class="sidebar__brand" href="employees.html">ZAMĚRAJ</a>
+    <a class="sidebar__brand" href="employees.html">ZEMĚRÁJ</a>
     <nav class="sidebar__nav" aria-label="Hlavní navigace">
       ${navLinks}
     </nav>

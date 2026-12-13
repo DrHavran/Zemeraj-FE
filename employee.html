@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Zaměstnanec – ZAMĚRAJ</title>
+  <title>Detail zaměstnance – ZEMĚRÁJ</title>
   <link rel="stylesheet" href="css/main.css">
   <link rel="stylesheet" href="css/layout.css">
   <link rel="stylesheet" href="css/components.css">
@@ -11,15 +11,80 @@
 <body data-page="employees">
   <main class="page" id="main">
     <header class="page-header">
+      <p class="page-header__breadcrumb"><a href="employees.html">← Zpět na zaměstnance</a></p>
       <h1>Detail zaměstnance</h1>
       <p class="page-header__lead">Údaje a pracovní nastavení zaměstnance.</p>
     </header>
 
-    <section class="placeholder">
-      <p>Zde se zobrazí formulář zaměstnance.</p>
+    <section class="card state-panel" id="employee-loading">
+      <p class="state-panel__message">Načítání zaměstnance…</p>
+    </section>
+
+    <section class="card state-panel" id="employee-error" hidden>
+      <h2 class="state-panel__title">Zaměstnance nelze zobrazit</h2>
+      <p class="state-panel__message" id="employee-error-message"></p>
+      <button class="btn btn--primary" id="employee-retry" type="button" hidden>Zkusit znovu</button>
+    </section>
+
+    <section class="card" id="employee-content" hidden>
+      <form class="form-grid" id="employee-form" novalidate>
+        <div class="field">
+          <label class="field__label" for="first_name">Jméno</label>
+          <input class="field__input" id="first_name" name="first_name" type="text" autocomplete="given-name" required>
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="last_name">Příjmení</label>
+          <input class="field__input" id="last_name" name="last_name" type="text" autocomplete="family-name" required>
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="email">E-mail</label>
+          <input class="field__input" id="email" name="email" type="email" autocomplete="email">
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="phone">Telefon</label>
+          <input class="field__input" id="phone" name="phone" type="tel" autocomplete="tel">
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="company_id">Firma</label>
+          <select class="field__input" id="company_id" name="company_id">
+            <option value="">Nezařazeno</option>
+          </select>
+          <p class="field__hint">Nepovinné.</p>
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="hourly_rate">Hodinová sazba (Kč/h)</label>
+          <input class="field__input" id="hourly_rate" name="hourly_rate" type="text" inputmode="decimal" autocomplete="off" placeholder="Např. 250,00">
+          <p class="field__hint">Nepovinné. Ponechte prázdné, pokud sazba není známá.</p>
+        </div>
+
+        <div class="field form-grid__full">
+          <label class="checkbox" for="is_active">
+            <input class="checkbox__input" id="is_active" name="is_active" type="checkbox">
+            <span>Aktivní zaměstnanec</span>
+          </label>
+        </div>
+
+        <p class="form-error form-grid__full" id="employee-form-error" role="alert" hidden></p>
+        <p class="form-success form-grid__full" id="employee-form-success" role="status" hidden></p>
+
+        <div class="form-actions form-grid__full">
+          <button class="btn btn--primary" id="employee-save" type="submit">Uložit změny</button>
+        </div>
+
+        <div class="form-links form-grid__full">
+          <a id="attendance-link" href="attendance.html">Zobrazit docházku</a>
+          <a id="payroll-link" href="payroll.html">Zobrazit mzdové výkazy</a>
+        </div>
+      </form>
     </section>
   </main>
 
   <script type="module" src="js/layout.js"></script>
+  <script type="module" src="js/pages/employee.js"></script>
 </body>
 </html>

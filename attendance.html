@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Docházka – ZAMĚRAJ</title>
+  <title>Docházka – ZEMĚRÁJ</title>
   <link rel="stylesheet" href="css/main.css">
   <link rel="stylesheet" href="css/layout.css">
   <link rel="stylesheet" href="css/components.css">
@@ -15,11 +15,82 @@
       <p class="page-header__lead">Přehled odpracované doby po dnech.</p>
     </header>
 
-    <section class="placeholder">
-      <p>Zde se zobrazí záznamy docházky.</p>
+    <section class="card filters filters--attendance" aria-label="Výběr docházky">
+      <div class="field">
+        <label class="field__label" for="attendance-employee-search">Hledat zaměstnance</label>
+        <input class="field__input" id="attendance-employee-search" type="search" placeholder="Jméno nebo příjmení" autocomplete="off" disabled>
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="attendance-employee">Zaměstnanec</label>
+        <select class="field__input" id="attendance-employee" disabled>
+          <option value="">Vyberte zaměstnance</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="attendance-month">Měsíc</label>
+        <select class="field__input" id="attendance-month" disabled></select>
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="attendance-year">Rok</label>
+        <select class="field__input" id="attendance-year" disabled></select>
+      </div>
+    </section>
+
+    <p class="form-error attendance-notice" id="attendance-notice" role="alert" hidden></p>
+
+    <section class="card state-panel" id="attendance-loading">
+      <p class="state-panel__message" id="attendance-loading-message">Načítání zaměstnanců…</p>
+    </section>
+
+    <section class="card state-panel" id="attendance-error" hidden>
+      <h2 class="state-panel__title">Docházku nelze zobrazit</h2>
+      <p class="state-panel__message" id="attendance-error-message"></p>
+      <button class="btn btn--primary" id="attendance-retry" type="button" hidden>Zkusit znovu</button>
+    </section>
+
+    <section class="card state-panel" id="attendance-empty" hidden>
+      <p class="state-panel__message" id="attendance-empty-message">Vyberte zaměstnance.</p>
+    </section>
+
+    <section id="attendance-content" hidden>
+      <div class="table-wrap">
+        <table class="data-table attendance-table" aria-label="Záznamy docházky">
+          <thead>
+            <tr>
+              <th scope="col">Datum</th>
+              <th scope="col">Příchod</th>
+              <th scope="col">Odchod</th>
+              <th scope="col">Odpracováno</th>
+            </tr>
+          </thead>
+          <tbody id="attendance-rows"></tbody>
+        </table>
+      </div>
+
+      <section class="card attendance-summary" aria-label="Měsíční souhrn">
+        <h2 class="attendance-summary__title">Měsíční souhrn</h2>
+        <dl class="attendance-summary__list">
+          <div class="attendance-summary__item">
+            <dt class="attendance-summary__label">Odpracováno ve všední dny</dt>
+            <dd class="attendance-summary__value" id="attendance-weekday-total">0:00</dd>
+          </div>
+          <div class="attendance-summary__item">
+            <dt class="attendance-summary__label">Odpracováno o víkendech</dt>
+            <dd class="attendance-summary__value" id="attendance-weekend-total">0:00</dd>
+          </div>
+          <div class="attendance-summary__item">
+            <dt class="attendance-summary__label">Celkem odpracováno</dt>
+            <dd class="attendance-summary__value" id="attendance-total">0:00</dd>
+          </div>
+        </dl>
+      </section>
     </section>
   </main>
 
   <script type="module" src="js/layout.js"></script>
+  <script type="module" src="js/pages/attendance.js"></script>
 </body>
 </html>

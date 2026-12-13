@@ -184,4 +184,22 @@ body[data-page]:not(.is-authenticated)::after {
   .page {
     padding: var(--space-5) var(--space-4);
   }
+
+  .filters {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 40rem) {
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .attendance-summary__list {
+    grid-template-columns: 1fr;
+  }
+
+  .payroll-derived__item {
+    min-width: 100%;
+  }
 }

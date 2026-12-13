@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Mzdové výkazy – ZAMĚRAJ</title>
+  <title>Mzdové výkazy – ZEMĚRÁJ</title>
   <link rel="stylesheet" href="css/main.css">
   <link rel="stylesheet" href="css/layout.css">
   <link rel="stylesheet" href="css/components.css">
@@ -15,11 +15,153 @@
       <p class="page-header__lead">Měsíční mzdové výkazy zaměstnanců.</p>
     </header>
 
-    <section class="placeholder">
-      <p>Zde se zobrazí mzdové výkazy.</p>
+    <section class="card filters filters--payroll" aria-label="Výběr mzdového výkazu">
+      <div class="field">
+        <label class="field__label" for="payroll-employee-search">Hledat zaměstnance</label>
+        <input class="field__input" id="payroll-employee-search" type="search" placeholder="Jméno nebo příjmení" autocomplete="off" disabled>
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="payroll-employee">Zaměstnanec</label>
+        <select class="field__input" id="payroll-employee" disabled>
+          <option value="">Vyberte zaměstnance</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="payroll-month">Měsíc</label>
+        <select class="field__input" id="payroll-month" disabled></select>
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="payroll-year">Rok</label>
+        <select class="field__input" id="payroll-year" disabled></select>
+      </div>
+    </section>
+
+    <p class="form-error payroll-notice" id="payroll-notice" role="alert" hidden></p>
+    <p class="form-success payroll-notice" id="payroll-success" role="status" hidden></p>
+
+    <section class="card state-panel" id="payroll-loading">
+      <p class="state-panel__message" id="payroll-loading-message">Načítání zaměstnanců…</p>
+    </section>
+
+    <section class="card state-panel" id="payroll-error" hidden>
+      <h2 class="state-panel__title">Mzdový výkaz nelze zobrazit</h2>
+      <p class="state-panel__message" id="payroll-error-message"></p>
+      <button class="btn btn--primary" id="payroll-retry" type="button" hidden>Zkusit znovu</button>
+    </section>
+
+    <section class="card state-panel" id="payroll-empty" hidden>
+      <p class="state-panel__message" id="payroll-empty-message">Vyberte zaměstnance.</p>
+    </section>
+
+    <section id="payroll-content" hidden>
+      <section class="card payroll-no-record" id="payroll-no-record" hidden>
+        <p class="payroll-no-record__message" id="payroll-no-record-message">Pro vybrané období neexistuje mzdový výkaz.</p>
+        <button class="btn btn--primary" id="payroll-create" type="button">Vytvořit výkaz</button>
+      </section>
+
+      <section class="card payroll-record" id="payroll-record" hidden>
+        <header class="payroll-record__header">
+          <div>
+            <h2 class="payroll-record__title" id="payroll-record-title"></h2>
+            <p class="payroll-record__meta" id="payroll-record-meta"></p>
+          </div>
+          <div class="form-actions">
+            <button class="btn btn--secondary" id="payroll-edit" type="button">Upravit výkaz</button>
+            <button class="btn btn--danger" id="payroll-delete" type="button">Smazat výkaz</button>
+          </div>
+        </header>
+
+        <dl class="payroll-values" id="payroll-values"></dl>
+
+        <div class="payroll-derived">
+          <div class="payroll-derived__item">
+            <span class="payroll-derived__label">Celkem odpracováno</span>
+            <strong class="payroll-derived__value" id="payroll-total-hours">—</strong>
+          </div>
+          <div class="payroll-derived__item">
+            <span class="payroll-derived__label">Efektivní víkendová sazba</span>
+            <strong class="payroll-derived__value" id="payroll-effective-weekend-rate">—</strong>
+          </div>
+        </div>
+      </section>
+
+      <section class="card payroll-form-panel" id="payroll-form-panel" hidden>
+        <header class="payroll-form__header">
+          <h2 id="payroll-form-title">Nový mzdový výkaz</h2>
+          <p class="payroll-form__meta" id="payroll-form-meta"></p>
+        </header>
+
+        <p class="form-error" id="payroll-form-error" role="alert" hidden></p>
+        <p class="form-info" id="payroll-attendance-info" hidden></p>
+
+        <form class="form-grid" id="payroll-form" novalidate>
+          <div class="field">
+            <label class="field__label" for="payroll-worked-hours">Odpracované hodiny</label>
+            <input class="field__input" id="payroll-worked-hours" name="worked_hours" type="text" inputmode="decimal" autocomplete="off">
+            <p class="field__hint">Hodiny ve všední dny. Předvyplněno z docházky, můžete upravit.</p>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="payroll-hourly-rate">Hodinová sazba (Kč/h)</label>
+            <input class="field__input" id="payroll-hourly-rate" name="hourly_rate" type="text" inputmode="decimal" autocomplete="off">
+            <p class="field__hint">Povinné. U zaměstnance bez sazby vyplňte ručně.</p>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="payroll-weekend-hours">Víkendové hodiny</label>
+            <input class="field__input" id="payroll-weekend-hours" name="weekend_hours" type="text" inputmode="decimal" autocomplete="off">
+            <p class="field__hint">Hodiny o víkendech. Předvyplněno z docházky, můžete upravit.</p>
+          </div>
+
+          <div class="field">
+            <div class="field__label-row">
+              <label class="field__label" for="payroll-weekend-supplement">Víkendový příplatek (Kč/h)</label>
+              <button class="btn btn--secondary btn--compact" id="payroll-apply-supplement" type="button">Použít 10 %</button>
+            </div>
+            <input class="field__input" id="payroll-weekend-supplement" name="weekend_hourly_supplement" type="text" inputmode="decimal" autocomplete="off">
+            <p class="field__hint">Pouze příplatek nad běžnou sazbou.</p>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="payroll-vacation-pay">Dovolená (Kč)</label>
+            <input class="field__input" id="payroll-vacation-pay" name="vacation_pay" type="text" inputmode="decimal" autocomplete="off">
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="payroll-bonus">Odměna (Kč)</label>
+            <input class="field__input" id="payroll-bonus" name="bonus" type="text" inputmode="decimal" autocomplete="off">
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="payroll-tax">Daň (Kč)</label>
+            <input class="field__input" id="payroll-tax" name="tax" type="text" inputmode="decimal" autocomplete="off">
+          </div>
+
+          <div class="payroll-derived form-grid__full">
+            <div class="payroll-derived__item">
+              <span class="payroll-derived__label">Celkem odpracováno</span>
+              <strong class="payroll-derived__value" id="payroll-form-total-hours">—</strong>
+            </div>
+            <div class="payroll-derived__item">
+              <span class="payroll-derived__label">Efektivní víkendová sazba</span>
+              <strong class="payroll-derived__value" id="payroll-form-effective-weekend-rate">—</strong>
+            </div>
+          </div>
+
+          <div class="form-actions form-grid__full">
+            <button class="btn btn--primary" id="payroll-submit" type="submit">Vytvořit výkaz</button>
+            <button class="btn btn--secondary" id="payroll-cancel" type="button">Zrušit</button>
+            <button class="btn btn--secondary" id="payroll-load-existing" type="button" hidden>Načíst existující výkaz</button>
+          </div>
+        </form>
+      </section>
     </section>
   </main>
 
   <script type="module" src="js/layout.js"></script>
+  <script type="module" src="js/pages/payroll.js"></script>
 </body>
 </html>

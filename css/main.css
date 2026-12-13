@@ -16,7 +16,10 @@
   --color-primary-hover: #184b96;
   --color-primary-soft: #e8effb;
   --color-danger: #b42318;
+  --color-danger-hover: #8f1c12;
   --color-danger-soft: #fdf1f0;
+  --color-success: #1b6b37;
+  --color-success-soft: #e8f5ec;
 
   --space-1: 0.25rem;
   --space-2: 0.5rem;
