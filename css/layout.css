@@ -1,0 +1,187 @@
+/* Application shell: sidebar plus page content, and the login layout. */
+
+body[data-page] {
+  display: grid;
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+}
+
+/* Hide protected content until the shared auth guard confirms a session. */
+
+body[data-page]:not(.is-authenticated) .page {
+  visibility: hidden;
+}
+
+body[data-page]:not(.is-authenticated)::after {
+  content: "Ověřování přihlášení…";
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background-color: var(--color-bg);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+/* Sidebar */
+
+.sidebar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  align-self: start;
+  height: 100vh;
+  padding: var(--space-6) var(--space-3);
+  background-color: var(--color-surface);
+  border-right: 1px solid var(--color-border);
+}
+
+.sidebar__brand {
+  padding: 0 var(--space-3);
+  color: var(--color-text);
+  font-size: var(--font-size-base);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.sidebar__brand:hover {
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.sidebar__nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.sidebar__link {
+  display: block;
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background-color: transparent;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sidebar__link:hover {
+  background-color: var(--color-surface-muted);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.sidebar__link[aria-current="page"] {
+  background-color: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.sidebar__footer {
+  margin-top: auto;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.sidebar__link--logout:hover {
+  background-color: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+.sidebar__link:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* Page content */
+
+.page {
+  width: 100%;
+  max-width: var(--content-max-width);
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-7);
+}
+
+/* Login */
+
+.login-page {
+  display: grid;
+  place-items: center;
+  padding: var(--space-6);
+}
+
+.login {
+  width: 100%;
+  max-width: 23rem;
+}
+
+.login__brand {
+  margin-bottom: var(--space-5);
+  color: var(--color-text);
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-align: center;
+}
+
+.login__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.login__title {
+  margin-bottom: 0;
+  font-size: var(--font-size-xl);
+  text-align: center;
+}
+
+.login__form .btn {
+  margin-top: var(--space-2);
+}
+
+/* Compact layout for narrow desktop windows */
+
+@media (max-width: 56rem) {
+  body[data-page] {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar {
+    position: static;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-4);
+    height: auto;
+    padding: var(--space-4);
+    border-right: 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .sidebar__nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+  }
+
+  .sidebar__link {
+    width: auto;
+  }
+
+  .sidebar__footer {
+    margin-top: 0;
+    margin-left: auto;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .page {
+    padding: var(--space-5) var(--space-4);
+  }
+}
