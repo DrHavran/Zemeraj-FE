@@ -125,6 +125,31 @@
             <p class="field__hint">Pouze příplatek nad běžnou sazbou.</p>
           </div>
 
+          <div class="form-grid__full">
+            <button class="btn btn--secondary" id="payroll-add-secondary" type="button">Přidat druhou sazbu</button>
+          </div>
+
+          <section class="payroll-secondary form-grid__full" id="payroll-secondary-section" hidden>
+            <header class="payroll-secondary__header">
+              <h3 class="payroll-secondary__title">Druhá hodinová sazba</h3>
+              <button class="btn btn--secondary btn--compact" id="payroll-remove-secondary" type="button">Odebrat druhou sazbu</button>
+            </header>
+
+            <div class="form-grid">
+              <div class="field">
+                <label class="field__label" for="payroll-secondary-hours">Odpracované hodiny při druhé sazbě</label>
+                <input class="field__input" id="payroll-secondary-hours" name="secondary_worked_hours" type="text" inputmode="decimal" autocomplete="off">
+                <p class="field__hint">Hodiny placené druhou sazbou. Zadávejte v násobcích 0,25 hodiny.</p>
+              </div>
+
+              <div class="field">
+                <label class="field__label" for="payroll-secondary-rate">Druhá hodinová sazba (Kč/h)</label>
+                <input class="field__input" id="payroll-secondary-rate" name="secondary_hourly_rate" type="text" inputmode="decimal" autocomplete="off">
+                <p class="field__hint">Plná hodinová sazba, ne příplatek. Povinná, když zadáváte hodiny při druhé sazbě.</p>
+              </div>
+            </div>
+          </section>
+
           <div class="field">
             <label class="field__label" for="payroll-vacation-pay">Dovolená (Kč)</label>
             <input class="field__input" id="payroll-vacation-pay" name="vacation_pay" type="text" inputmode="decimal" autocomplete="off">

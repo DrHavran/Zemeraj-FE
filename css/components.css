@@ -346,6 +346,29 @@
   font-size: var(--font-size-sm);
 }
 
+.payroll-secondary {
+  padding: var(--space-4);
+  background-color: var(--color-surface-muted);
+  border-radius: var(--radius-sm);
+}
+
+.payroll-secondary__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.payroll-secondary__title {
+  font-size: var(--font-size-lg);
+}
+
+.payroll-secondary .form-grid {
+  margin-bottom: 0;
+}
+
 /* Forms */
 
 .field {

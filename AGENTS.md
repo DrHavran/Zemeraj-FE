@@ -174,8 +174,10 @@ modify the database or its policies.
   - `weekend_hourly_supplement` is 10% of the hourly rate, rounded to two
     decimal places.
   - `vacation_pay`, `bonus` and `tax` start at zero.
-  - With no attendance records, both hours fields start at zero and a Czech
-    message explains that no attendance exists for the period.
+  - `secondary_worked_hours` starts at zero and `secondary_hourly_rate` starts
+    blank, because attendance cannot distinguish primary from secondary work.
+  - With no attendance records, both attendance-derived hours fields start at
+    zero and a Czech message explains that no attendance exists for the period.
   - An attendance request failure must show an error and offer a retry. It must
     never be treated as an empty attendance result.
   - A missing employee hourly rate leaves the rate and supplement blank and
@@ -188,16 +190,31 @@ modify the database or its policies.
   populated exclusively from the saved record; editing must not re-derive values
   from current attendance or the employee's current rate and must not
   recalculate the supplement automatically.
+- The optional "Druhá hodinová sazba" form section is hidden by default for new
+  records and revealed with "Přidat druhou sazbu". "Odebrat druhou sazbu" hides
+  it again and resets secondary hours to zero and the secondary rate to null.
+  Editing an existing record with a secondary rate shows the section populated
+  from the saved values. Saved records display the secondary hours and secondary
+  rate only when a secondary rate is present.
 - Employee, month and year identify a record and must not be changed while
   editing. "Uložit změny" saves and "Zrušit" discards changes without writing.
-- Regular and weekend worked hours are separate. Their sum represents total
-  worked hours. `weekend_hourly_supplement` stores only the additional payment,
-  so the effective weekend rate is the normal rate plus the supplement. Show
+- Worked hours are split into three groups: weekday hours at the primary rate
+  (`worked_hours`), weekend hours at the primary rate plus supplement
+  (`weekend_hours`) and hours paid at the secondary rate
+  (`secondary_worked_hours`). Their sum is the total worked hours and secondary
+  hours are never counted twice. `weekend_hourly_supplement` stores only the
+  additional payment, so the effective weekend rate is the normal rate plus the
+  supplement. `secondary_hourly_rate` is a full hourly rate, not a supplement,
+  and the weekend supplement continues to apply to the primary rate only. Show
   total hours and the effective weekend rate as derived information only; do not
   store them.
 - Validate every payroll numeric field in Czech: required, finite, non-negative,
   at most two decimal places and within `numeric(10,2)`. Explicit zero is valid
   and empty input must not silently become zero. Accept Czech comma decimals.
+  All worked-hours fields are entered in decimal quarter hours (.00, .25, .50,
+  .75); monetary fields are not restricted to quarter-hour increments. A
+  secondary hourly rate is required when secondary hours are greater than zero,
+  and a missing secondary rate must never silently become zero.
 - Create with an explicit INSERT and edit with an UPDATE. Never use upsert.
   Update and delete must target the exact selected record ID.
 - Confirm successful inserts, updates and deletions through the returned

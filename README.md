@@ -159,14 +159,27 @@ The key JavaScript modules are:
   rate and supplement blank for manual entry.
 - While creating a record, changing the hourly rate updates the supplement to
   10% unless it was manually overridden. "Použít 10 %" restores the default.
+- An optional "Druhá hodinová sazba" section adds a secondary hourly rate.
+  Secondary hours default to zero and the secondary rate starts blank, since
+  attendance cannot distinguish primary from secondary work. "Přidat druhou
+  sazbu" reveals the section and "Odebrat druhou sazbu" removes it, resetting
+  secondary hours to zero and the secondary rate to null.
+- Worked hours are split into weekday hours, weekend hours and secondary-rate
+  hours; their sum is the total worked hours and secondary hours are never
+  counted twice. The secondary hourly rate is a full rate, not a supplement, and
+  the weekend supplement continues to apply to the primary rate only.
 - Existing records show every saved field plus derived total worked hours and
-  the effective weekend rate. These derived values are not stored. "Upravit
-  výkaz" fills the form only from the saved record and does not recalculate it
-  from current attendance or rates. The employee, month and year stay locked
-  while editing.
+  the effective weekend rate. The secondary hours and secondary rate are shown
+  only when a secondary rate is present. These derived values are not stored.
+  "Upravit výkaz" fills the form only from the saved record and does not
+  recalculate it from current attendance or rates. The employee, month and year
+  stay locked while editing.
 - Numeric fields require finite, non-negative values with at most two decimal
   places within `numeric(10,2)`. Czech comma decimals are accepted, zero is
-  valid, and empty input is never converted to zero.
+  valid, and empty input is never converted to zero. Worked-hours fields are
+  entered in decimal quarter hours (.00, .25, .50, .75); monetary fields are
+  not restricted to quarter-hour increments. A secondary hourly rate is required
+  when secondary hours exceed zero.
 - New records use an explicit INSERT and existing records an UPDATE; upsert is
   not used. Updates and deletions target the selected record ID and only report
   success after the database confirms the result. Duplicate employee/period

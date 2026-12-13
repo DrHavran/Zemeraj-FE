@@ -4,13 +4,15 @@
 import { supabase } from "../supabase.js";
 
 const PAYROLL_COLUMNS =
-  "id, employee_id, month, year, worked_hours, hourly_rate, weekend_hours, weekend_hourly_supplement, vacation_pay, bonus, tax";
+  "id, employee_id, month, year, worked_hours, hourly_rate, weekend_hours, weekend_hourly_supplement, secondary_worked_hours, secondary_hourly_rate, vacation_pay, bonus, tax";
 
 const PAYROLL_VALUE_FIELDS = [
   "worked_hours",
   "hourly_rate",
   "weekend_hours",
   "weekend_hourly_supplement",
+  "secondary_worked_hours",
+  "secondary_hourly_rate",
   "vacation_pay",
   "bonus",
   "tax",

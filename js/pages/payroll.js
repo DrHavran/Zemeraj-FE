@@ -11,6 +11,7 @@ import {
   formatRate,
   getEffectiveWeekendRate,
   getPayrollDefaults,
+  hasSecondaryRate,
   parsePayrollNumber,
   roundToTwo,
   toFiniteNumber,
@@ -42,8 +43,10 @@ const UUID_PATTERN =
 const VIEW_FIELDS = [
   { key: "worked_hours", label: "Odpracované hodiny (všední dny)", format: formatHours },
   { key: "weekend_hours", label: "Víkendové hodiny", format: formatHours },
+  { key: "secondary_worked_hours", label: "Hodiny při druhé sazbě", format: formatHours, secondary: true },
   { key: "hourly_rate", label: "Hodinová sazba", format: formatRate },
   { key: "weekend_hourly_supplement", label: "Víkendový příplatek", format: formatRate },
+  { key: "secondary_hourly_rate", label: "Druhá hodinová sazba", format: formatRate, secondary: true },
   { key: "vacation_pay", label: "Dovolená", format: formatAmount },
   { key: "bonus", label: "Odměna", format: formatAmount },
   { key: "tax", label: "Daň", format: formatAmount },
@@ -88,6 +91,9 @@ const submitButton = document.querySelector("#payroll-submit");
 const cancelButton = document.querySelector("#payroll-cancel");
 const applySupplementButton = document.querySelector("#payroll-apply-supplement");
 const loadExistingButton = document.querySelector("#payroll-load-existing");
+const secondarySection = document.querySelector("#payroll-secondary-section");
+const addSecondaryButton = document.querySelector("#payroll-add-secondary");
+const removeSecondaryButton = document.querySelector("#payroll-remove-secondary");
 const formTotalHours = document.querySelector("#payroll-form-total-hours");
 const formEffectiveRate = document.querySelector("#payroll-form-effective-weekend-rate");
 
@@ -149,6 +155,8 @@ function updateActionAvailability() {
   cancelButton.disabled = isBusy;
   applySupplementButton.disabled = isBusy;
   loadExistingButton.disabled = isBusy;
+  addSecondaryButton.disabled = isBusy;
+  removeSecondaryButton.disabled = isBusy;
 }
 
 function clearNotices() {
@@ -288,11 +296,14 @@ function setSaving(saving, label) {
 function updateFormDerived() {
   const worked = parsePayrollNumber(fields.worked_hours.value);
   const weekend = parsePayrollNumber(fields.weekend_hours.value);
+  const secondary = parsePayrollNumber(fields.secondary_worked_hours.value);
   const rate = parsePayrollNumber(fields.hourly_rate.value);
   const supplement = parsePayrollNumber(fields.weekend_hourly_supplement.value);
 
   const total =
-    worked.error || weekend.error ? null : roundToTwo(worked.value + weekend.value);
+    worked.error || weekend.error || secondary.error
+      ? null
+      : roundToTwo(worked.value + weekend.value + secondary.value);
 
   formTotalHours.textContent = formatHours(total);
   formEffectiveRate.textContent = formatRate(
@@ -349,6 +360,39 @@ function applyAutoSupplement() {
   updateFormDerived();
 }
 
+function setSecondarySectionVisible(visible) {
+  secondarySection.hidden = !visible;
+  addSecondaryButton.hidden = visible;
+}
+
+function clearSecondaryFields() {
+  fields.secondary_worked_hours.value = formatPayrollInput(0);
+  fields.secondary_hourly_rate.value = "";
+  fields.secondary_worked_hours.removeAttribute("aria-invalid");
+  fields.secondary_hourly_rate.removeAttribute("aria-invalid");
+}
+
+function addSecondaryRate() {
+  if (isBusy || !isFormOpen) {
+    return;
+  }
+
+  clearSecondaryFields();
+  setSecondarySectionVisible(true);
+  updateFormDerived();
+  fields.secondary_worked_hours.focus();
+}
+
+function removeSecondaryRate() {
+  if (isBusy || !isFormOpen) {
+    return;
+  }
+
+  clearSecondaryFields();
+  setSecondarySectionVisible(false);
+  updateFormDerived();
+}
+
 function renderRecord(record) {
   currentRecord = record;
 
@@ -356,27 +400,35 @@ function renderRecord(record) {
   recordTitle.textContent = getEmployeeFullName(employee);
   recordMeta.textContent = getPeriodLabel(record.month, record.year);
 
-  const items = VIEW_FIELDS.map(({ key, label, format }) => {
-    const item = document.createElement("div");
-    item.className = "payroll-values__item";
+  const showSecondary = hasSecondaryRate(record);
 
-    const term = document.createElement("dt");
-    term.className = "payroll-values__label";
-    term.textContent = label;
+  const items = VIEW_FIELDS.filter(({ secondary }) => !secondary || showSecondary).map(
+    ({ key, label, format }) => {
+      const item = document.createElement("div");
+      item.className = "payroll-values__item";
 
-    const value = document.createElement("dd");
-    value.className = "payroll-values__value";
-    value.textContent = format(record[key]);
+      const term = document.createElement("dt");
+      term.className = "payroll-values__label";
+      term.textContent = label;
 
-    item.append(term, value);
-    return item;
-  });
+      const value = document.createElement("dd");
+      value.className = "payroll-values__value";
+      value.textContent = format(record[key]);
+
+      item.append(term, value);
+      return item;
+    },
+  );
 
   recordValues.replaceChildren(...items);
 
   const worked = toFiniteNumber(record.worked_hours);
   const weekend = toFiniteNumber(record.weekend_hours);
-  const total = worked === null || weekend === null ? null : roundToTwo(worked + weekend);
+  const secondary = toFiniteNumber(record.secondary_worked_hours) ?? 0;
+  const total =
+    worked === null || weekend === null
+      ? null
+      : roundToTwo(worked + weekend + secondary);
 
   recordTotalHours.textContent = formatHours(total);
   recordEffectiveRate.textContent = formatRate(
@@ -449,6 +501,8 @@ function openForm(context, values, showAttendanceInfo) {
 
   writeForm(values);
   hideFormMessages();
+
+  setSecondarySectionVisible(hasSecondaryRate(values));
 
   attendanceInfo.textContent =
     "Pro vybrané období neexistují žádné záznamy docházky. Hodiny jsou předvyplněny nulou.";
@@ -598,7 +652,8 @@ async function handleFormSubmit(event) {
   const payload = {};
 
   for (const { key } of PAYROLL_NUMERIC_FIELDS) {
-    payload[key] = result.values[key].toFixed(2);
+    const value = result.values[key];
+    payload[key] = value === null ? null : value.toFixed(2);
   }
 
   const context = formContext;
@@ -887,6 +942,8 @@ deleteButton.addEventListener("click", handleDelete);
 cancelButton.addEventListener("click", handleCancel);
 applySupplementButton.addEventListener("click", handleApplySupplement);
 loadExistingButton.addEventListener("click", handleLoadExisting);
+addSecondaryButton.addEventListener("click", addSecondaryRate);
+removeSecondaryButton.addEventListener("click", removeSecondaryRate);
 retryButton.addEventListener("click", () => {
   if (retryAction) {
     retryAction();
