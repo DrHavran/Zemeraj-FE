@@ -1,0 +1,75 @@
+﻿<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Export výkazů – ZEMĚRÁJ</title>
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/components.css">
+</head>
+<body data-page="export">
+  <main class="page" id="main">
+    <header class="page-header">
+      <h1>Export výkazů</h1>
+      <p class="page-header__lead">Export měsíčních mzdových výkazů do Excelu.</p>
+    </header>
+
+    <section class="card export-panel" aria-label="Nastavení exportu">
+      <div class="export-grid">
+        <div class="field">
+          <label class="field__label" for="export-year">Rok</label>
+          <select class="field__input" id="export-year"></select>
+        </div>
+
+        <fieldset class="export-fieldset">
+          <legend class="field__label">Období</legend>
+          <div class="export-choice-row">
+            <label class="radio">
+              <input class="radio__input" id="export-period-year" type="radio" name="export-period" value="year" checked>
+              <span>Celý rok</span>
+            </label>
+            <label class="radio">
+              <input class="radio__input" id="export-period-months" type="radio" name="export-period" value="months">
+              <span>Vybrané měsíce</span>
+            </label>
+          </div>
+
+          <div class="export-months" id="export-months-panel" hidden>
+            <div class="export-actions-row">
+              <button class="btn btn--secondary btn--compact" id="export-months-all" type="button">Vybrat vše</button>
+              <button class="btn btn--secondary btn--compact" id="export-months-none" type="button">Zrušit výběr</button>
+            </div>
+            <div class="export-months__grid" id="export-months-grid"></div>
+          </div>
+        </fieldset>
+
+        <fieldset class="export-fieldset export-fieldset--full">
+          <legend class="field__label">Firmy</legend>
+          <div class="export-actions-row">
+            <button class="btn btn--secondary btn--compact" id="export-companies-all" type="button">Vybrat vše</button>
+            <button class="btn btn--secondary btn--compact" id="export-companies-none" type="button">Zrušit výběr</button>
+          </div>
+          <div class="export-companies" id="export-companies-list">
+            <p class="export-muted">Načítání firem…</p>
+          </div>
+        </fieldset>
+      </div>
+
+      <p class="export-note">Přiřazení k firmě vychází z aktuálního nastavení zaměstnance, protože mzdové výkazy neukládají historickou firmu.</p>
+
+      <p class="form-error export-message" id="export-error" role="alert" hidden></p>
+      <p class="form-success export-message" id="export-success" role="status" hidden></p>
+      <p class="form-info export-message" id="export-info" hidden></p>
+
+      <div class="form-actions export-submit-row">
+        <button class="btn btn--primary" id="export-submit" type="button">Stáhnout Excel (.xlsx)</button>
+        <p class="export-status" id="export-status" aria-live="polite"></p>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="js/layout.js"></script>
+  <script type="module" src="js/pages/export.js"></script>
+</body>
+</html>

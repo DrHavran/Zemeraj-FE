@@ -19,9 +19,10 @@ requirements. Read it before making changes. The repository is named
 
 ## Current scope
 
-Stage 6 (monthly payroll management) is implemented: a payroll page can view,
-create, edit and delete monthly payroll records, with defaults derived from
-attendance. Stage 5 attendance viewing and Stage 4 employee management are
+Stage 7 (Excel payroll export) is implemented: a payroll page can view, create,
+edit and delete monthly payroll records, with defaults derived from attendance,
+and an export page can generate a local `.xlsx` workbook from saved monthly
+payroll records. Stage 5 attendance viewing and Stage 4 employee management are
 complete, including optional company assignment and hourly rate. Google Sheets
 export, net or gross salary calculations, statutory payroll calculations,
 employee creation and deletion, attendance editing, mock data, registration and
@@ -231,7 +232,55 @@ modify the database or its policies.
 - Vacation pay, bonuses and tax are manually entered monetary amounts in CZK.
   Do not implement net salary, gross salary, tax or statutory payroll
   calculations.
-- Google Sheets export will be implemented later.
+- Google Sheets export is not implemented. Excel export is a local `.xlsx`
+  download generated in the browser from saved payroll records.
+
+### Excel export
+
+- `export.html` is a protected page. It uses the shared sidebar, guard, design
+  tokens and components.
+- The page defaults to the current year and whole-year mode. The year selector
+  follows the existing year-selection convention.
+- Period selection supports whole year or selected months. Selected-months mode
+  requires at least one month and allows arbitrary combinations.
+- Company selection is loaded dynamically from `companies` and includes a
+  "Nezařazeno" option for employees whose `company_id` is null. At least one
+  company/unassigned option must be selected.
+- Export is read-only. Fetch saved `monthly_payroll_records` for the selected
+  year and selected months only, including the related employee and current
+  company. Include active and inactive employees. Never recalculate attendance,
+  never use the employee's current hourly rate for saved records and never
+  generate missing monthly records.
+- Load export results page by page; do not rely on the Supabase default row
+  limit.
+- Group rows by the employee's current company assignment because payroll
+  records do not store historical company assignments. Show a subtle Czech note
+  about this limitation.
+- Generate a real `.xlsx` workbook in the browser with SheetJS Community Edition
+  0.20.3. Prefer a vendored local copy with its license notice over a remote
+  runtime dependency. Do not use npm, build tools or external export services.
+- Create one worksheet per selected company that has matching records. Use
+  "Nezařazeno" for employees without a company. Sanitize worksheet names for
+  Excel rules (max 31 chars, invalid characters removed/replaced, unique after
+  sanitization) while preserving Czech characters where possible.
+- Each row is one saved monthly payroll record. Sort by surname, first name and
+  month ascending using Czech locale rules. Repeat the employee name on every
+  row. Keep month and year as numeric Excel cells.
+- Columns, in order: Zaměstnanec, Rok, Měsíc, Odpracované hodiny celkem,
+  Hodiny při základní sazbě (mimo víkend), Hodinová sazba (Kč/h),
+  Víkendové hodiny, Víkendový příplatek (Kč/h), Hodiny při druhé sazbě,
+  Druhá hodinová sazba (Kč/h), Dovolená (Kč), Odměna (Kč), Daň (Kč).
+- Total worked hours are `worked_hours + weekend_hours + secondary_worked_hours`.
+  `weekend_hourly_supplement` is only the additional amount; `secondary_hourly_rate`
+  is a full rate. Do not add salary totals, net/gross salary, tax calculations
+  or Excel formulas.
+- Store numeric values as numeric Excel cells (not text). Keep zero values.
+  Leave missing secondary hourly rate blank. Use numeric formatting with up to
+  two decimals, readable widths, header row and autofilter.
+- Employee/company names are text only, never spreadsheet formulas.
+- File names: `Zemeraj-mzdove-vykazy-YYYY.xlsx` for whole year, or
+  `Zemeraj-mzdove-vykazy-YYYY-MM-MM.xlsx` for selected months in chronological
+  order.
 
 ### Security and data
 
@@ -244,39 +293,8 @@ modify the database or its policies.
 
 ```
 .
-├── index.html          Login page (no sidebar)
-├── employees.html      Employee listing
-├── employee.html       Employee detail and editing
-├── attendance.html     Attendance overview
-├── payroll.html        Monthly payroll records
-├── css/
-│   ├── main.css        Design tokens and base element styles
-│   ├── layout.css      Sidebar shell, auth gate, page container, login layout
-│   └── components.css  Reusable cards, headers, forms and buttons
-├── js/
-│   ├── config.js       Supabase URL and publishable key
-│   ├── supabase.js     Shared Supabase client
-│   ├── auth.js         Shared authentication helpers and page guard
-│   ├── layout.js       Auth guard, shared sidebar and logout behavior
-│   ├── lib/
-│   │   ├── attendance.js Shared date, duration and aggregation helpers
-│   │   ├── payroll.js    Shared payroll parsing, validation and formatting
-│   │   ├── selection.js  Shared employee, month and year selection helpers
-│   │   └── text.js       Shared text normalization for search
-│   ├── pages/
-│   │   ├── login.js    Login page behavior
-│   │   ├── employees.js Employee listing, search, filtering and sorting
-│   │   ├── employee.js  Employee detail loading, validation and saving
-│   │   ├── attendance.js Attendance selection, table and summary
-│   │   └── payroll.js   Payroll selection, viewing, editing and deletion
-│   └── services/
-│       ├── employees.js Employee and company queries
-│       ├── attendance.js Attendance queries
-│       └── payroll.js   Monthly payroll queries and mutations
-├── AGENTS.md           This guide
-├── README.md           Project overview and local preview instructions
-├── .gitignore
-└── .nojekyll
+- Google Sheets export is not implemented. Excel export is a local `.xlsx`
+  download generated in the browser from saved payroll records.
 ```
 
 ## Conventions

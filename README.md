@@ -10,13 +10,14 @@ directly to GitHub Pages.
 
 ## Status
 
-Stage 6 (monthly payroll management) is implemented. Authenticated users can
-browse, search, filter and sort employees, open an employee detail page and edit
-the employee's contact details, optional company, optional hourly rate and
-active status. They can open a read-only attendance viewer for a chosen
-employee, month and year, with weekday and weekend totals. They can also view,
-create, edit and delete monthly payroll records, with hours and rates prefilled
-from attendance and the employee's current rate.
+Stage 7 (Excel payroll export) is implemented. Authenticated users can browse,
+search, filter and sort employees, open an employee detail page and edit the
+employee's contact details, optional company, optional hourly rate and active
+status. They can open a read-only attendance viewer for a chosen employee, month
+and year, with weekday and weekend totals. They can view, create, edit and
+delete monthly payroll records, with hours and rates prefilled from attendance
+and the employee's current rate. They can also export saved monthly payroll
+records to an Excel workbook filtered by year, selected months and companies.
 
 ## Pages
 
@@ -27,15 +28,17 @@ from attendance and the employee's current rate.
 | `employee.html`   | Employee detail and editing     | Authenticated |
 | `attendance.html` | Attendance overview (read-only) | Authenticated |
 | `payroll.html`    | Monthly payroll records         | Authenticated |
+| `export.html`     | Excel export of payroll records | Authenticated |
 
 ## Project structure
 
 ```
 css/           Design tokens, layout and reusable components
 js/            Config, Supabase client, auth, layout and page modules
-js/lib/        Shared date, duration, aggregation and text helpers
+js/lib/        Shared date, duration, aggregation, text and Excel helpers
 js/pages/      Page-specific JavaScript modules
 js/services/   Reusable database queries
+js/vendor/     Vendored third-party browser libraries and license notices
 ```
 
 The key JavaScript modules are:
@@ -61,6 +64,9 @@ The key JavaScript modules are:
 - `js/pages/employee.js` – employee detail loading, validation and saving.
 - `js/pages/attendance.js` – attendance selection, table and monthly summary.
 - `js/pages/payroll.js` – payroll selection, viewing, form, saving and deletion.
+- `js/services/export.js` – read-only paginated payroll export queries.
+- `js/lib/excel.js` – Excel workbook generation and download.
+- `js/pages/export.js` – export page selection, validation and download flow.
 
 `AGENTS.md` documents the conventions and permanent product requirements.
 
@@ -189,6 +195,39 @@ The key JavaScript modules are:
   entered values survive failures.
 - Unsaved forms lock the employee and period selectors and warn before leaving
   the page. Stale responses from previous selections are ignored.
+
+## Excel export
+
+- The export page selects a year and either the whole year or any combination of
+  selected months. It defaults to the current year and the whole-year mode.
+- Companies are loaded dynamically from Supabase. Every company can be selected
+  or cleared, and the special "Nezařazeno" option includes employees without a
+  company (`company_id` is `null`). At least one month and one company/unassigned
+  option must be selected before export.
+- Export reads saved `monthly_payroll_records` for the selected year and months,
+  including the related employee and current company. It includes active and
+  inactive employees, uses saved historical payroll values only, never
+  recalculates attendance, never creates missing records and loads results page
+  by page to avoid the Supabase row limit.
+- The workbook is generated locally in the browser as a real `.xlsx` file using
+  SheetJS Community Edition 0.20.3, vendored in `js/vendor/` together with its
+  Apache-2.0 license notice. Payroll data is not sent to any external export
+  service.
+- The workbook contains one worksheet per selected company that has matching
+  records. Worksheet names are sanitized for Excel rules (max 31 characters,
+  invalid characters removed, unique names) while preserving Czech characters
+  where possible.
+- Each row is one saved monthly payroll record. Rows are sorted by employee
+  surname, first name and month using Czech locale rules. Columns are:
+  employee, year, month, total worked hours, weekday primary hours, hourly rate,
+  weekend hours, weekend supplement, secondary hours, secondary hourly rate,
+  vacation pay, bonus and tax.
+- Total worked hours are `worked_hours + weekend_hours + secondary_worked_hours`.
+  The export does not add salary totals, net/gross calculations, tax logic or
+  Excel formulas.
+- Company grouping uses the employee's current company assignment because
+  payroll records do not store historical company assignments. The export page
+  shows this limitation.
 
 ## Supabase configuration
 

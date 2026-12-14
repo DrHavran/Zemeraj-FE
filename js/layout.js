@@ -7,6 +7,7 @@ const NAV_ITEMS = [
   { page: "employees", label: "Zaměstnanci", href: "employees.html" },
   { page: "attendance", label: "Docházka", href: "attendance.html" },
   { page: "payroll", label: "Mzdové výkazy", href: "payroll.html" },
+  { page: "export", label: "Export výkazů", href: "export.html" },
 ];
 
 const activePage = document.body.dataset.page;
