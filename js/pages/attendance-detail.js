@@ -1,15 +1,18 @@
-﻿// Attendance detail page: read-only attendance for one employee.
+// Attendance detail page: read-only attendance for one employee.
 
 import { requireSession } from "../auth.js";
 import {
   aggregateAttendance,
+  countUnknownWorkedMinutesRecords,
   formatCzechDate,
   formatMinutes,
   formatTime,
   getMonthRange,
+  isIncompleteAttendanceRecord,
   isWeekendDate,
 } from "../lib/attendance.js";
-import { getEmployeeFullName, populateMonthOptions, populateYearOptions } from "../lib/selection.js";
+import { formatAmount } from "../lib/payroll.js";
+import { getEmployeeFullName, getMonthLabel, populateYearOptions } from "../lib/selection.js";
 import { listAttendance } from "../services/attendance.js";
 import { getEmployee } from "../services/employees.js";
 
@@ -18,8 +21,9 @@ const UUID_PATTERN =
 
 const pageTitle = document.querySelector("#attendance-page-title");
 const pageLead = document.querySelector("#attendance-page-lead");
-const monthSelect = document.querySelector("#attendance-month");
 const yearSelect = document.querySelector("#attendance-year");
+const monthOverview = document.querySelector("#attendance-month-overview");
+const yearTotal = document.querySelector("#attendance-year-total");
 
 const notice = document.querySelector("#attendance-notice");
 const loadingPanel = document.querySelector("#attendance-loading");
@@ -31,14 +35,20 @@ const emptyPanel = document.querySelector("#attendance-empty");
 const emptyMessage = document.querySelector("#attendance-empty-message");
 const contentPanel = document.querySelector("#attendance-content");
 const tableBody = document.querySelector("#attendance-rows");
+const warning = document.querySelector("#attendance-warning");
 const weekdayTotal = document.querySelector("#attendance-weekday-total");
 const weekendTotal = document.querySelector("#attendance-weekend-total");
 const totalTotal = document.querySelector("#attendance-total");
+const earningsItem = document.querySelector("#attendance-earnings-item");
+const earningsTotal = document.querySelector("#attendance-earnings-total");
 
 let employee = null;
 let employeeId = null;
+let selectedMonth = new Date().getMonth() + 1;
+let yearRecords = [];
 let retryAction = null;
 let attendanceToken = 0;
+let yearToken = 0;
 let isBusy = false;
 
 function isSessionExpired(error) {
@@ -109,7 +119,6 @@ function showContent() {
 }
 
 function setControlsDisabled(disabled) {
-  monthSelect.disabled = disabled;
   yearSelect.disabled = disabled;
 }
 
@@ -119,12 +128,24 @@ function createCell(value) {
   return cell;
 }
 
+function getUnknownHoursWarningText(count) {
+  if (count === 1) {
+    return "1 záznam docházky má neznámý odpracovaný čas a není započítán do součtů.";
+  }
+
+  if (count >= 2 && count <= 4) {
+    return `${count} záznamy docházky mají neznámý odpracovaný čas a nejsou započítány do součtů.`;
+  }
+
+  return `${count} záznamů docházky má neznámý odpracovaný čas a není započítáno do součtů.`;
+}
+
 function createAttendanceRow(record) {
   const row = document.createElement("tr");
   row.className = "attendance-row";
 
-  if (isWeekendDate(record.work_date)) {
-    row.classList.add("attendance-row--weekend");
+  if (isIncompleteAttendanceRecord(record)) {
+    row.classList.add("attendance-row--incomplete");
   }
 
   row.append(
@@ -137,7 +158,66 @@ function createAttendanceRow(record) {
   return row;
 }
 
-function renderAttendance(records) {
+function getRecordsForMonth(records, month) {
+  return records.filter((record) => {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(record?.work_date ?? ""));
+    if (!match) {
+      return false;
+    }
+    return Number(match[2]) === month;
+  });
+}
+
+function renderMonthOverview() {
+  monthOverview.replaceChildren();
+
+  const monthsWithRecords = new Set();
+  for (const record of yearRecords) {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(record?.work_date ?? ""));
+    if (match) {
+      monthsWithRecords.add(Number(match[2]));
+    }
+  }
+
+  for (let month = 1; month <= 12; month += 1) {
+    const button = document.createElement("button");
+    const hasRecords = monthsWithRecords.has(month);
+    const isSelected = selectedMonth === month;
+
+    button.type = "button";
+    button.className = `payroll-month-pill${hasRecords ? " is-filled" : ""}${isSelected ? " is-selected" : ""}`;
+    button.textContent = getMonthLabel(month);
+    button.title = hasRecords ? "Měsíc obsahuje záznamy docházky" : "Měsíc neobsahuje záznamy docházky";
+    button.disabled = isBusy;
+
+    button.addEventListener("click", () => {
+      if (isBusy) {
+        return;
+      }
+      selectedMonth = month;
+      hideNotice();
+      renderMonthOverview();
+      renderSelectedMonth();
+    });
+
+    monthOverview.append(button);
+  }
+}
+
+function formatKnownMinutes(totalMinutes, recordCount, unknownCount) {
+  if (recordCount > 0 && unknownCount === recordCount) {
+    return "–";
+  }
+  return formatMinutes(totalMinutes);
+}
+
+function renderYearTotals() {
+  const totals = aggregateAttendance(yearRecords);
+  yearTotal.textContent = formatKnownMinutes(totals.totalMinutes, yearRecords.length, totals.unknownWorkedMinutesCount);
+}
+
+function renderSelectedMonth() {
+  const records = getRecordsForMonth(yearRecords, selectedMonth);
   const sorted = [...records].sort((first, second) =>
     String(first.work_date ?? "").localeCompare(String(second.work_date ?? "")),
   );
@@ -150,26 +230,54 @@ function renderAttendance(records) {
   tableBody.replaceChildren(...sorted.map(createAttendanceRow));
 
   const totals = aggregateAttendance(sorted);
-  weekdayTotal.textContent = formatMinutes(totals.weekdayMinutes);
-  weekendTotal.textContent = formatMinutes(totals.weekendMinutes);
-  totalTotal.textContent = formatMinutes(totals.totalMinutes);
+  const unknownCount = countUnknownWorkedMinutesRecords(sorted);
+  const allUnknown = sorted.length > 0 && unknownCount === sorted.length;
+
+  weekdayTotal.textContent = allUnknown ? "–" : formatMinutes(totals.weekdayMinutes);
+  weekendTotal.textContent = allUnknown ? "–" : formatMinutes(totals.weekendMinutes);
+  totalTotal.textContent = allUnknown ? "–" : formatMinutes(totals.totalMinutes);
+
+  warning.hidden = unknownCount === 0;
+  warning.textContent = unknownCount === 0 ? "" : getUnknownHoursWarningText(unknownCount);
+
+  const hourlyRate = Number(employee?.hourly_rate);
+  if (Number.isFinite(hourlyRate)) {
+    if (allUnknown) {
+      earningsTotal.textContent = "–";
+    } else {
+      const earnings = (totals.totalMinutes / 60) * hourlyRate;
+      earningsTotal.textContent = formatAmount(Math.round((earnings + Number.EPSILON) * 100) / 100);
+    }
+    earningsItem.hidden = false;
+  } else {
+    earningsTotal.textContent = "–";
+    earningsItem.hidden = true;
+  }
 
   showContent();
 }
 
-async function loadAttendance() {
+async function loadAttendanceYear() {
   if (!employeeId) {
     showError("Zaměstnanec nebyl nalezen.", null);
     return;
   }
 
-  const token = (attendanceToken += 1);
+  const token = (yearToken += 1);
+  const year = Number(yearSelect.value);
   let range;
 
   try {
-    range = getMonthRange(Number(yearSelect.value), Number(monthSelect.value));
+    range = {
+      start: `${year}-01-01`,
+      endExclusive: `${year + 1}-01-01`,
+    };
+    // Validate year.
+    if (!Number.isInteger(year) || year < 1900) {
+      throw new RangeError("Invalid year");
+    }
   } catch {
-    showError("Zvolte platný měsíc a rok.", null);
+    showError("Zvolte platný rok.", null);
     return;
   }
 
@@ -178,19 +286,22 @@ async function loadAttendance() {
   try {
     const records = await listAttendance(employeeId, range.start, range.endExclusive);
 
-    if (token !== attendanceToken) {
+    if (token !== yearToken) {
       return;
     }
 
-    renderAttendance(records);
+    yearRecords = records;
+    renderMonthOverview();
+    renderYearTotals();
+    renderSelectedMonth();
   } catch (error) {
-    if (token !== attendanceToken) {
+    if (token !== yearToken) {
       return;
     }
 
     showError(
       getLoadErrorMessage("Záznamy docházky se nepodařilo načíst.", error),
-      isSessionExpired(error) ? null : loadAttendance,
+      isSessionExpired(error) ? null : loadAttendanceYear,
     );
   }
 }
@@ -209,17 +320,10 @@ async function loadEmployee() {
   return true;
 }
 
-monthSelect.addEventListener("change", () => {
-  if (!isBusy) {
-    hideNotice();
-    loadAttendance();
-  }
-});
-
 yearSelect.addEventListener("change", () => {
   if (!isBusy) {
     hideNotice();
-    loadAttendance();
+    loadAttendanceYear();
   }
 });
 
@@ -235,9 +339,9 @@ async function init() {
     return;
   }
 
-  populateMonthOptions(monthSelect);
   populateYearOptions(yearSelect);
   setControlsDisabled(true);
+  renderMonthOverview();
 
   const rawId = new URLSearchParams(window.location.search).get("employeeId");
   const trimmedId = rawId ? rawId.trim() : "";
@@ -258,7 +362,7 @@ async function init() {
     }
     setControlsDisabled(false);
     isBusy = false;
-    await loadAttendance();
+    await loadAttendanceYear();
   } catch (error) {
     isBusy = false;
     setControlsDisabled(true);

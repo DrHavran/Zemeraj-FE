@@ -100,8 +100,11 @@
 
 /* Attendance rows are read-only, so they must not look clickable. */
 
-.attendance-row--weekend td {
-  background-color: var(--color-surface-muted);
+.attendance-row--incomplete td {
+  background-color: #fffaf0;
+}
+
+.attendance-row--incomplete td:last-child {
   color: var(--color-text-muted);
 }
 
@@ -109,6 +112,11 @@
 .attendance-table th:last-child {
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+
+.attendance-warning {
+  margin-top: var(--space-4);
+  margin-bottom: 0;
 }
 
 .table__link {
@@ -220,7 +228,7 @@
 
 .attendance-summary__list {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
   gap: var(--space-4);
   margin: 0;
 }
@@ -331,6 +339,19 @@
   grid-template-columns: minmax(8rem, 10rem) minmax(10rem, 14rem);
   gap: var(--space-4);
   align-items: end;
+}
+
+.payroll-period-card__controls--with-total {
+  grid-template-columns: minmax(8rem, 10rem) minmax(12rem, max-content);
+}
+
+.attendance-year-total {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  background-color: var(--color-primary-soft);
+  border-radius: var(--radius-sm);
 }
 
 .payroll-month-overview__list {
@@ -805,5 +826,13 @@
 @media (max-width: 40rem) {
   .payroll-month-overview__list {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .form-actions--split {
+    align-items: stretch;
+  }
+
+  .form-actions--inline {
+    margin-left: 0;
   }
 }

@@ -479,8 +479,8 @@ function openForm(context, values, showAttendanceInfo) {
   hideFormMessages();
   setSecondarySectionVisible(hasSecondaryRate(values));
 
-  attendanceInfo.textContent = "Pro vybrané období neexistují žádné záznamy docházky. Hodiny jsou předvyplněny nulou.";
-  attendanceInfo.hidden = context.mode !== "create" || !showAttendanceInfo;
+  attendanceInfo.textContent = context.attendanceInfoMessage || "";
+  attendanceInfo.hidden = context.mode !== "create" || !context.attendanceInfoMessage;
 
   updateFormDerived();
 
@@ -523,6 +523,12 @@ async function openCreateForm() {
     const totals = aggregateAttendance(records);
     const defaults = getPayrollDefaults(employee, totals);
 
+    const unknownWarning = getUnknownAttendanceWarning(totals.unknownWorkedMinutesCount);
+    const noRecordsWarning = records.length === 0
+      ? "Pro vybrané období neexistují žádné záznamy docházky. Hodiny jsou předvyplněny nulou."
+      : null;
+    const attendanceInfoMessage = [noRecordsWarning, unknownWarning].filter(Boolean).join(" ");
+
     openForm(
       {
         mode: "create",
@@ -530,9 +536,10 @@ async function openCreateForm() {
         employeeId,
         month: period.month,
         year: period.year,
+        attendanceInfoMessage,
       },
       defaults,
-      records.length === 0,
+      Boolean(attendanceInfoMessage),
     );
   } catch (error) {
     if (token !== prefillToken) {

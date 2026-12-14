@@ -123,33 +123,41 @@ modify the database or its policies.
 - Attendance records are read-only, with one record per employee per day.
 - Attendance contains work date, arrival time, departure time and worked
   minutes. `worked_minutes` is stored and must never be recalculated from the
-  arrival and departure times.
+  stored times in the front end.
+- Arrival time, departure time and worked minutes may be `null` for incomplete
+  imported records. Preserve the distinction between `0` and `null`.
 - Authenticated users have SELECT permission only. Do not add attendance
-  creation, editing or deletion yet.
-- The attendance page selects an employee, month and year. It defaults to the
-  current month and year and never selects an arbitrary employee.
-- The employee selector includes active and inactive employees, marks inactive
-  employees, and supports Czech diacritic-insensitive search by name. Employees
-  are sorted by surname using Czech locale rules.
-- The page supports `attendance.html?employeeId=<uuid>` and selects the linked
-  employee when the identifier is valid. Invalid or unknown identifiers show a
-  Czech message and leave the selection empty.
-- Attendance queries filter `work_date` by an inclusive first day of the
-  selected month and an exclusive first day of the following month, including
-  the December-to-January transition.
-- Records are sorted by `work_date` ascending and rendered with Czech date
-  formatting, `HH:mm` times and `H:mm` durations. No rows are generated for
-  missing days.
-- Weekend rows are subtly distinguished from weekday rows. Weekends are derived
-  from the stored date without timezone shifts; public holidays are not treated
-  as weekends unless they fall on Saturday or Sunday.
-- The monthly summary reports weekday minutes, weekend minutes and total
-  minutes, aggregated from the stored `worked_minutes` values in integer
-  minutes. Weekend minutes are never included in the weekday total.
+  create/edit/delete flows without confirming the database permissions.
+- `attendance.html` is an employee search/list page (same pattern as payroll);
+  it opens `attendance-detail.html?employeeId=<uuid>` for one employee.
+  `attendance.html?employeeId=<uuid>` remains supported as a compatibility
+  redirect to the detail page.
+- The attendance detail page shows a year selector, month buttons for the
+  selected year, and a yearly total of known worked time. Months containing any
+  attendance record are highlighted. The selected month's records are shown in a
+  read-only table.
+- Attendance queries filter `work_date` by an inclusive first day and exclusive
+  first day of the next boundary (month or year). In December/year end, the end
+  boundary is the next year.
+- Display dates in Czech `D. M. YYYY` format. Use UTC date parts when parsing
+  `work_date` so timezone offsets do not shift the day.
+- Display arrival and departure as `H:mm`. Preserve a `0:00` arrival time if it
+  exists. Display missing time values as an em dash (`–`), not `0:00`.
+- Display worked time and monthly/yearly totals as `H:mm` derived from stored
+  minutes, aggregated from stored `worked_minutes` values in integer minutes and
+  never recomputed from arrival/departure. Preserve zero minutes; display
+  unknown/null worked minutes as `–`, never as `0:00`.
+- Incomplete attendance records (missing arrival, departure or worked minutes)
+  are shown in the table and subtly highlighted. Monthly/yearly totals exclude
+  null/unknown worked durations and the page shows a Czech warning indicating how
+  many records have unknown worked hours.
+- If the employee has an hourly rate, the monthly summary also shows an
+  estimated earnings value calculated from known worked minutes only.
 - `aggregateAttendance` in `js/lib/attendance.js` is the reusable aggregation
-  function used by payroll prefilling.
-- Loading, empty, error and stale-response states must be handled with Czech
-  messages, including rapid employee, month or year changes.
+  function used by payroll prefilling; it excludes unknown worked minutes and
+  reports `unknownWorkedMinutesCount`.
+- Handle loading, no records, invalid employee link and attendance query errors
+  with Czech messages and a retry action where retry makes sense.
 
 ### Payroll
 

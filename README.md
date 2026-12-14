@@ -122,26 +122,26 @@ The key JavaScript modules are:
 
 ## Attendance
 
-- The attendance page selects an employee, month and year, defaulting to the
-  current month and year without preselecting an employee. It shows "Vyberte
-  zaměstnance." until a choice is made.
-- The employee list includes active and inactive employees, marks inactive
-  employees, sorts by surname with Czech collation and can be searched by name
-  without regard to diacritics.
-- `attendance.html?employeeId=<uuid>` selects the linked employee when the
-  identifier is valid. Invalid or unknown identifiers show a Czech message.
-- Records are queried for an inclusive first day of the selected month and an
-  exclusive first day of the following month, so December to January works
-  correctly.
-- The table shows the date in Czech format, arrival and departure as `HH:mm`,
-  and the stored `worked_minutes` as `H:mm`. Durations are never recalculated
-  from the times. Records are sorted by date ascending and weekend rows are
-  subtly distinguished.
-- The monthly summary reports weekday minutes, weekend minutes and total
-  minutes. Aggregation uses integer minutes and the stored `worked_minutes`
-  values only; weekend minutes are not included in the weekday total.
-- Loading, empty, error and stale-response states are handled with Czech
-  messages. Attendance is read-only for now.
+- `attendance.html` is an employee search/list page (with active-only filter by
+  default). Clicking a row opens `attendance-detail.html?employeeId=<uuid>`.
+- Old links in the form `attendance.html?employeeId=<uuid>` redirect to the
+  detail page for compatibility.
+- The detail page shows a year selector, month buttons for that year, and a
+  yearly total of known worked time. Months that contain attendance records are
+  highlighted.
+- The selected month shows a read-only table with Czech date, arrival time,
+  departure time and worked duration. Missing arrival/departure/worked duration
+  values are shown as an em dash (`–`); unknown worked durations are never shown
+  as `0:00`.
+- Incomplete records (missing arrival, departure or worked minutes) are
+  displayed in the table and subtly highlighted.
+- Monthly summary shows weekday, weekend and total worked time from stored
+  `worked_minutes`. Null/unknown worked durations are excluded from totals and a
+  Czech warning shows how many records were excluded. If the employee has an
+  hourly rate, the summary also shows an estimated earnings value based on known
+  worked minutes.
+- Durations are never recalculated from arrival/departure. Zero minutes remain
+  `0:00`.
 
 ## Payroll
 

@@ -47,36 +47,41 @@ export function formatCzechDate(dateString) {
   const date = parseDate(dateString);
 
   if (!date) {
-    return "—";
+    return "–";
   }
 
   return dateFormatter.format(date);
 }
 
 export function formatTime(value) {
-  const match = /^(\d{1,2}):(\d{2})/.exec(String(value ?? ""));
+  if (value === null || value === undefined || value === "") {
+    return "–";
+  }
+
+  const match = /^(\d{1,2}):(\d{2})/.exec(String(value));
 
   if (!match) {
-    return "—";
+    return "–";
   }
 
   return `${match[1].padStart(2, "0")}:${match[2]}`;
 }
 
 // Formats whole minutes as H:mm, for example 450 -> "7:30".
+// Null/empty/invalid values are unknown and must stay unknown (never 0:00).
 export function formatMinutes(totalMinutes) {
   if (
     totalMinutes === null ||
     totalMinutes === undefined ||
     totalMinutes === ""
   ) {
-    return "—";
+    return "–";
   }
 
   const numeric = Number(totalMinutes);
 
   if (!Number.isFinite(numeric)) {
-    return "—";
+    return "–";
   }
 
   const total = Math.trunc(numeric);
@@ -110,23 +115,46 @@ export function getMonthRange(year, month) {
   };
 }
 
+export function isIncompleteAttendanceRecord(record) {
+  return (
+    record?.arrival_time === null ||
+    record?.arrival_time === undefined ||
+    record?.arrival_time === "" ||
+    record?.departure_time === null ||
+    record?.departure_time === undefined ||
+    record?.departure_time === "" ||
+    record?.worked_minutes === null ||
+    record?.worked_minutes === undefined ||
+    record?.worked_minutes === ""
+  );
+}
+
+export function countUnknownWorkedMinutesRecords(records) {
+  return records.filter((record) => {
+    const value = record?.worked_minutes;
+    return value === null || value === undefined || value === "" || !Number.isFinite(Number(value));
+  }).length;
+}
+
 // Sums stored worked_minutes values; never recalculates them from times.
+// Null/unknown durations are excluded from totals and counted separately.
 export function aggregateAttendance(records) {
   let weekdayMinutes = 0;
   let weekendMinutes = 0;
+  let unknownWorkedMinutesCount = 0;
 
   for (const record of records) {
-    if (
-      record?.worked_minutes === null ||
-      record?.worked_minutes === undefined ||
-      record?.worked_minutes === ""
-    ) {
+    const raw = record?.worked_minutes;
+
+    if (raw === null || raw === undefined || raw === "") {
+      unknownWorkedMinutesCount += 1;
       continue;
     }
 
-    const minutes = Number(record.worked_minutes);
+    const minutes = Number(raw);
 
     if (!Number.isFinite(minutes)) {
+      unknownWorkedMinutesCount += 1;
       continue;
     }
 
@@ -143,5 +171,6 @@ export function aggregateAttendance(records) {
     weekdayMinutes,
     weekendMinutes,
     totalMinutes: weekdayMinutes + weekendMinutes,
+    unknownWorkedMinutesCount,
   };
 }

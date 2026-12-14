@@ -17,15 +17,21 @@
       <p class="page-header__lead" id="attendance-page-lead">Přehled odpracované doby po dnech.</p>
     </header>
 
-    <section class="card filters filters--period" aria-label="Výběr období">
-      <div class="field">
-        <label class="field__label" for="attendance-month">Měsíc</label>
-        <select class="field__input" id="attendance-month" disabled></select>
+    <section class="card payroll-period-card" aria-label="Výběr období">
+      <div class="payroll-period-card__controls payroll-period-card__controls--with-total">
+        <div class="field payroll-year-field">
+          <label class="field__label" for="attendance-year">Rok</label>
+          <select class="field__input" id="attendance-year" disabled></select>
+        </div>
+        <div class="attendance-year-total">
+          <span class="payroll-derived__label">Celkem odpracováno za rok</span>
+          <strong class="payroll-derived__value" id="attendance-year-total">–</strong>
+        </div>
       </div>
 
-      <div class="field">
-        <label class="field__label" for="attendance-year">Rok</label>
-        <select class="field__input" id="attendance-year" disabled></select>
+      <div class="payroll-month-overview" aria-label="Měsíce s docházkou">
+        <p class="field__label">Měsíce s docházkou ve vybraném roce</p>
+        <div class="payroll-month-overview__list" id="attendance-month-overview"></div>
       </div>
     </section>
 
@@ -60,9 +66,11 @@
         </table>
       </div>
 
+      <p class="form-info attendance-warning" id="attendance-warning" hidden></p>
+
       <section class="card attendance-summary" aria-label="Měsíční souhrn">
         <h2 class="attendance-summary__title">Měsíční souhrn</h2>
-        <dl class="attendance-summary__list">
+        <dl class="attendance-summary__list" id="attendance-summary-list">
           <div class="attendance-summary__item">
             <dt class="attendance-summary__label">Odpracováno ve všední dny</dt>
             <dd class="attendance-summary__value" id="attendance-weekday-total">0:00</dd>
@@ -74,6 +82,10 @@
           <div class="attendance-summary__item">
             <dt class="attendance-summary__label">Celkem odpracováno</dt>
             <dd class="attendance-summary__value" id="attendance-total">0:00</dd>
+          </div>
+          <div class="attendance-summary__item" id="attendance-earnings-item" hidden>
+            <dt class="attendance-summary__label">Odhad výdělku</dt>
+            <dd class="attendance-summary__value" id="attendance-earnings-total">–</dd>
           </div>
         </dl>
       </section>
