@@ -210,18 +210,6 @@ function createEmployeeRow(employee) {
     createStatusCell(employee.is_active === true),
   );
 
-  const actionCell = document.createElement("td");
-  actionCell.className = "table__actions";
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "btn btn--secondary btn--compact";
-  button.textContent = "Detail";
-  button.setAttribute("aria-label", fullName ? `Otevřít detail zaměstnance ${fullName}` : "Otevřít detail zaměstnance");
-  button.addEventListener("click", () => {
-    window.location.href = detailUrl;
-  });
-  actionCell.append(button);
-  row.append(actionCell);
 
   row.addEventListener("click", (event) => {
     if (event.target.closest("a, button")) {
@@ -238,7 +226,7 @@ function createStateRow(message) {
   const row = document.createElement("tr");
   const cell = document.createElement("td");
   cell.className = "table__state";
-  cell.colSpan = 7;
+  cell.colSpan = 6;
   cell.textContent = message;
   row.append(cell);
   return row;
@@ -252,7 +240,7 @@ function showErrorState() {
   const row = document.createElement("tr");
   const cell = document.createElement("td");
   cell.className = "table__state";
-  cell.colSpan = 7;
+  cell.colSpan = 6;
 
   const message = document.createElement("p");
   message.textContent = "Zaměstnance se nepodařilo načíst. Zkuste to znovu.";

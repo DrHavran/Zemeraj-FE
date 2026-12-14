@@ -18,13 +18,10 @@ import {
   validatePayrollInput,
 } from "../lib/payroll.js";
 import {
-  createOption,
   getEmployeeFullName,
   getMonthLabel,
   getPeriodLabel,
-  populateMonthOptions,
   populateYearOptions,
-  sortEmployeesBySurname,
 } from "../lib/selection.js";
 import { listAttendance } from "../services/attendance.js";
 import { getEmployee } from "../services/employees.js";
@@ -54,7 +51,6 @@ const VIEW_FIELDS = [
 
 const pageTitle = document.querySelector("#payroll-page-title");
 const pageLead = document.querySelector("#payroll-page-lead");
-const monthSelect = document.querySelector("#payroll-month");
 const yearSelect = document.querySelector("#payroll-year");
 const monthOverview = document.querySelector("#payroll-month-overview");
 
@@ -113,6 +109,7 @@ let formContext = null;
 let isFormOpen = false;
 let isBusy = false;
 let supplementOverridden = false;
+let selectedMonth = new Date().getMonth() + 1;
 
 function isSessionExpired(error) {
   return error?.status === 401 || error?.code === "PGRST301";
@@ -211,7 +208,7 @@ function showContent() {
 }
 
 function getCurrentPeriod() {
-  const month = Number(monthSelect.value);
+  const month = selectedMonth;
   const year = Number(yearSelect.value);
 
   if (
@@ -229,7 +226,6 @@ function getCurrentPeriod() {
 
 function updateControls() {
   const locked = !employee || isBusy || isFormOpen;
-  monthSelect.disabled = locked;
   yearSelect.disabled = locked;
 }
 
@@ -327,13 +323,13 @@ function showFormError(message, field) {
 
 function renderMonthOverview() {
   monthOverview.replaceChildren();
-  const selectedMonth = Number(monthSelect.value);
+  const activeMonth = selectedMonth;
   const recordMonths = new Set(yearRecords.map((record) => Number(record.month)));
 
   for (let month = 1; month <= 12; month += 1) {
     const button = document.createElement("button");
     const hasRecord = recordMonths.has(month);
-    const isSelected = selectedMonth === month;
+    const isSelected = activeMonth === month;
     button.type = "button";
     button.className = `payroll-month-pill${hasRecord ? " is-filled" : ""}${isSelected ? " is-selected" : ""}`;
     button.textContent = getMonthLabel(month);
@@ -343,10 +339,10 @@ function renderMonthOverview() {
       if (isBusy || isFormOpen) {
         return;
       }
-      monthSelect.value = String(month);
+      selectedMonth = month;
       clearNotices();
-      loadPayrollRecord();
       renderMonthOverview();
+      loadPayrollRecord();
     });
     monthOverview.append(button);
   }
@@ -653,7 +649,7 @@ async function handleFormSubmit(event) {
 
     if (
       context.employeeId !== employeeId ||
-      context.month !== Number(monthSelect.value) ||
+      context.month !== selectedMonth ||
       context.year !== Number(yearSelect.value)
     ) {
       closeForm();
@@ -780,15 +776,6 @@ function handleBeforeUnload(event) {
   event.returnValue = "";
 }
 
-function handleSelectionChange() {
-  if (isFormOpen || isBusy) {
-    return;
-  }
-  clearNotices();
-  renderMonthOverview();
-  loadPayrollRecord();
-}
-
 async function handleYearChange() {
   if (isFormOpen || isBusy) {
     return;
@@ -812,7 +799,7 @@ async function loadEmployee() {
   return true;
 }
 
-monthSelect.addEventListener("change", handleSelectionChange);
+
 yearSelect.addEventListener("change", handleYearChange);
 form.addEventListener("submit", handleFormSubmit);
 form.addEventListener("input", handleFormInput);
@@ -836,7 +823,6 @@ async function init() {
     return;
   }
 
-  populateMonthOptions(monthSelect);
   populateYearOptions(yearSelect);
   updateControls();
   renderMonthOverview();

@@ -41,7 +41,7 @@ function createStateRow(message) {
   const row = document.createElement("tr");
   const cell = document.createElement("td");
   cell.className = "table__state";
-  cell.colSpan = 5;
+  cell.colSpan = 4;
   cell.textContent = message;
   row.append(cell);
   return row;
@@ -55,7 +55,7 @@ function showErrorState() {
   const row = document.createElement("tr");
   const cell = document.createElement("td");
   cell.className = "table__state";
-  cell.colSpan = 5;
+  cell.colSpan = 4;
 
   const message = document.createElement("p");
   message.textContent = "Zaměstnance se nepodařilo načíst. Zkuste to znovu.";
@@ -99,18 +99,6 @@ function createEmployeeRow(employee) {
     createStatusCell(employee.is_active === true),
   );
 
-  const actionCell = document.createElement("td");
-  actionCell.className = "table__actions";
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "btn btn--primary btn--compact";
-  button.textContent = "Otevřít výkazy";
-  button.setAttribute("aria-label", fullName ? `Otevřít mzdové výkazy zaměstnance ${fullName}` : "Otevřít mzdové výkazy");
-  button.addEventListener("click", () => {
-    window.location.href = detailUrl;
-  });
-  actionCell.append(button);
-  row.append(actionCell);
 
   row.addEventListener("click", (event) => {
     if (event.target.closest("a, button")) {

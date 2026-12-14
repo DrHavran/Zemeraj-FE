@@ -334,19 +334,26 @@
 }
 
 .payroll-month-overview__list {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: var(--space-2);
   margin-top: var(--space-2);
 }
 
 .payroll-month-pill {
-  padding: var(--space-2) var(--space-3);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 2.5rem;
+  padding: var(--space-2) var(--space-2);
   border: 1px solid var(--color-border);
   border-radius: 999px;
   background-color: var(--color-surface);
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
+  line-height: 1.2;
+  text-align: center;
   cursor: pointer;
 }
 
@@ -541,6 +548,15 @@
   gap: var(--space-3);
 }
 
+.form-actions--split {
+  align-items: center;
+  justify-content: space-between;
+}
+
+.form-actions--inline {
+  margin-left: auto;
+}
+
 .form-links {
   display: flex;
   flex-wrap: wrap;
@@ -624,6 +640,17 @@
 .btn--primary:hover {
   background-color: var(--color-primary-hover);
   border-color: var(--color-primary-hover);
+}
+
+.btn--brand {
+  background-color: #2f7d32;
+  border-color: #2f7d32;
+  color: var(--color-surface);
+}
+
+.btn--brand:hover {
+  background-color: #256628;
+  border-color: #256628;
 }
 
 .btn--secondary {
@@ -744,8 +771,13 @@
   margin-top: var(--space-5);
 }
 
+.export-submit-row--right {
+  justify-content: flex-end;
+}
+
 .export-status {
   margin: 0;
+  margin-right: auto;
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
 }
@@ -763,5 +795,15 @@
 
   .payroll-period-card__controls {
     grid-template-columns: 1fr;
+  }
+
+  .payroll-month-overview__list {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 40rem) {
+  .payroll-month-overview__list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }

@@ -1,142 +1,25 @@
-// Attendance page: employee, month and year selection with a read-only day table.
+﻿// Attendance list page: search employees and open attendance detail.
 
 import { requireSession } from "../auth.js";
-import {
-  aggregateAttendance,
-  formatCzechDate,
-  formatMinutes,
-  formatTime,
-  getMonthRange,
-  isWeekendDate,
-} from "../lib/attendance.js";
-import {
-  createOption,
-  filterEmployeesByName,
-  getEmployeeLabel,
-  populateMonthOptions,
-  populateYearOptions,
-  sortEmployeesBySurname,
-} from "../lib/selection.js";
-import { listAttendance } from "../services/attendance.js";
+import { filterEmployeesByName, sortEmployeesBySurname } from "../lib/selection.js";
 import { listEmployees } from "../services/employees.js";
 
-const UUID_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 const searchInput = document.querySelector("#attendance-employee-search");
-const employeeSelect = document.querySelector("#attendance-employee");
-const monthSelect = document.querySelector("#attendance-month");
-const yearSelect = document.querySelector("#attendance-year");
-
-const notice = document.querySelector("#attendance-notice");
-const loadingPanel = document.querySelector("#attendance-loading");
-const loadingMessage = document.querySelector("#attendance-loading-message");
-const errorPanel = document.querySelector("#attendance-error");
-const errorMessage = document.querySelector("#attendance-error-message");
-const retryButton = document.querySelector("#attendance-retry");
-const emptyPanel = document.querySelector("#attendance-empty");
-const emptyMessage = document.querySelector("#attendance-empty-message");
-const contentPanel = document.querySelector("#attendance-content");
-const tableBody = document.querySelector("#attendance-rows");
-const weekdayTotal = document.querySelector("#attendance-weekday-total");
-const weekendTotal = document.querySelector("#attendance-weekend-total");
-const totalTotal = document.querySelector("#attendance-total");
+const activeOnlyInput = document.querySelector("#attendance-active-only");
+const countLabel = document.querySelector("#attendance-count");
+const tableBody = document.querySelector("#attendance-employee-rows");
 
 let employees = [];
-let selectedEmployeeId = null;
-let linkedEmployeeId = null;
-let pendingNotice = "";
-let retryAction = null;
-let attendanceToken = 0;
+let hasLoaded = false;
 
-function renderEmployeeOptions() {
-  const selectedId = employeeSelect.value;
-  const filtered = filterEmployeesByName(employees, searchInput.value);
-  const options = [createOption("", "Vyberte zaměstnance")];
-
-  for (const employee of filtered) {
-    options.push(createOption(employee.id, getEmployeeLabel(employee)));
+function getCountText(count) {
+  let noun = "zaměstnanců";
+  if (count === 1) {
+    noun = "zaměstnanec";
+  } else if (count >= 2 && count <= 4) {
+    noun = "zaměstnanci";
   }
-
-  employeeSelect.replaceChildren(...options);
-
-  if (filtered.some((employee) => employee.id === selectedId)) {
-    employeeSelect.value = selectedId;
-  }
-}
-
-function setControlsDisabled(disabled) {
-  searchInput.disabled = disabled;
-  employeeSelect.disabled = disabled;
-  monthSelect.disabled = disabled;
-  yearSelect.disabled = disabled;
-}
-
-function showNotice(message) {
-  notice.textContent = message;
-  notice.hidden = false;
-}
-
-function hideNotice() {
-  notice.hidden = true;
-  notice.textContent = "";
-}
-
-function showLoading(message) {
-  loadingMessage.textContent = message;
-  loadingPanel.hidden = false;
-  errorPanel.hidden = true;
-  emptyPanel.hidden = true;
-  contentPanel.hidden = true;
-}
-
-function showError(message, retry) {
-  retryAction = typeof retry === "function" ? retry : null;
-  loadingPanel.hidden = true;
-  emptyPanel.hidden = true;
-  contentPanel.hidden = true;
-  errorMessage.textContent = message;
-  retryButton.hidden = retryAction === null;
-  errorPanel.hidden = false;
-}
-
-function showEmpty(message) {
-  retryAction = null;
-  loadingPanel.hidden = true;
-  errorPanel.hidden = true;
-  contentPanel.hidden = true;
-  emptyMessage.textContent = message;
-  emptyPanel.hidden = false;
-}
-
-function showContent() {
-  retryAction = null;
-  loadingPanel.hidden = true;
-  errorPanel.hidden = true;
-  emptyPanel.hidden = true;
-  contentPanel.hidden = false;
-}
-
-function isSessionExpired(error) {
-  return error?.status === 401 || error?.code === "PGRST301";
-}
-
-function getLoadErrorMessage(prefix, error) {
-  if (isSessionExpired(error)) {
-    return "Platnost přihlášení vypršela. Přihlaste se znovu.";
-  }
-
-  if (
-    !navigator.onLine ||
-    error?.name === "TypeError" ||
-    error?.name === "AuthRetryableFetchError" ||
-    error?.status === 0 ||
-    error?.status >= 500
-  ) {
-    return `${prefix} Zkontrolujte připojení a zkuste to znovu.`;
-  }
-
-  return `${prefix} Zkuste to znovu.`;
+  return `Nalezeno: ${count} ${noun}`;
 }
 
 function createCell(value) {
@@ -145,216 +28,138 @@ function createCell(value) {
   return cell;
 }
 
-function createAttendanceRow(record) {
-  const row = document.createElement("tr");
-  row.className = "attendance-row";
+function createStatusCell(isActive) {
+  const cell = document.createElement("td");
+  const badge = document.createElement("span");
+  badge.className = `status-badge ${isActive ? "status-badge--active" : "status-badge--inactive"}`;
+  badge.textContent = isActive ? "Aktivní" : "Neaktivní";
+  cell.append(badge);
+  return cell;
+}
 
-  if (isWeekendDate(record.work_date)) {
-    row.classList.add("attendance-row--weekend");
-  }
+function createStateRow(message) {
+  const row = document.createElement("tr");
+  const cell = document.createElement("td");
+  cell.className = "table__state";
+  cell.colSpan = 4;
+  cell.textContent = message;
+  row.append(cell);
+  return row;
+}
+
+function showLoadingState() {
+  tableBody.replaceChildren(createStateRow("Načítání zaměstnanců…"));
+}
+
+function showErrorState() {
+  const row = document.createElement("tr");
+  const cell = document.createElement("td");
+  cell.className = "table__state";
+  cell.colSpan = 4;
+
+  const message = document.createElement("p");
+  message.textContent = "Zaměstnance se nepodařilo načíst. Zkuste to znovu.";
+
+  const retryButton = document.createElement("button");
+  retryButton.type = "button";
+  retryButton.className = "btn btn--primary";
+  retryButton.textContent = "Zkusit znovu";
+  retryButton.addEventListener("click", () => {
+    loadEmployees();
+  });
+
+  cell.append(message, retryButton);
+  row.append(cell);
+  tableBody.replaceChildren(row);
+}
+
+function getFilteredEmployees() {
+  const query = searchInput.value;
+  const activeOnly = activeOnlyInput.checked;
+
+  return filterEmployeesByName(employees, query).filter((employee) => {
+    if (activeOnly && !employee.is_active) {
+      return false;
+    }
+    return true;
+  });
+}
+
+function createEmployeeRow(employee) {
+  const row = document.createElement("tr");
+  row.className = employee.is_active ? "data-table__row" : "data-table__row data-table__row--inactive";
+
+  const detailUrl = `attendance-detail.html?employeeId=${encodeURIComponent(employee.id)}`;
 
   row.append(
-    createCell(formatCzechDate(record.work_date)),
-    createCell(formatTime(record.arrival_time)),
-    createCell(formatTime(record.departure_time)),
-    createCell(formatMinutes(record.worked_minutes)),
+    createCell(employee.first_name ?? ""),
+    createCell(employee.last_name ?? ""),
+    createCell(employee.company?.name || "–"),
+    createStatusCell(employee.is_active === true),
   );
+
+  row.addEventListener("click", (event) => {
+    if (event.target.closest("a, button")) {
+      return;
+    }
+    window.location.href = detailUrl;
+  });
 
   return row;
 }
 
-function renderAttendance(records) {
-  // Sort ISO date strings ascending; no dates are invented for missing days.
-  const sorted = [...records].sort((first, second) =>
-    String(first.work_date ?? "").localeCompare(String(second.work_date ?? "")),
-  );
-
-  if (sorted.length === 0) {
-    showEmpty("Vybraný měsíc neobsahuje žádné záznamy docházky.");
+function render() {
+  if (!hasLoaded) {
     return;
   }
 
-  tableBody.replaceChildren(...sorted.map(createAttendanceRow));
+  const visibleEmployees = getFilteredEmployees();
 
-  const totals = aggregateAttendance(sorted);
-  weekdayTotal.textContent = formatMinutes(totals.weekdayMinutes);
-  weekendTotal.textContent = formatMinutes(totals.weekendMinutes);
-  totalTotal.textContent = formatMinutes(totals.totalMinutes);
-
-  showContent();
-}
-
-async function loadAttendance() {
-  if (!selectedEmployeeId) {
-    showEmpty("Vyberte zaměstnance.");
-    return;
+  if (visibleEmployees.length === 0) {
+    const message = employees.length === 0
+      ? "Zatím nejsou evidováni žádní zaměstnanci."
+      : "Žádný zaměstnanec neodpovídá hledání.";
+    tableBody.replaceChildren(createStateRow(message));
+  } else {
+    tableBody.replaceChildren(...visibleEmployees.map(createEmployeeRow));
   }
 
-  const token = (attendanceToken += 1);
-  let range;
-
-  try {
-    range = getMonthRange(Number(yearSelect.value), Number(monthSelect.value));
-  } catch {
-    showError("Zvolte platný měsíc a rok.", null);
-    return;
-  }
-
-  showLoading("Načítání záznamů docházky…");
-
-  try {
-    const records = await listAttendance(
-      selectedEmployeeId,
-      range.start,
-      range.endExclusive,
-    );
-
-    if (token !== attendanceToken) {
-      return;
-    }
-
-    renderAttendance(records);
-  } catch (error) {
-    if (token !== attendanceToken) {
-      return;
-    }
-
-    showError(
-      getLoadErrorMessage("Záznamy docházky se nepodařilo načíst.", error),
-      isSessionExpired(error) ? null : loadAttendance,
-    );
-  }
-}
-
-function selectLinkedEmployee() {
-  if (!linkedEmployeeId) {
-    return;
-  }
-
-  const employee = employees.find((item) => item.id === linkedEmployeeId);
-
-  if (!employee) {
-    showNotice("Zaměstnanec z odkazu nebyl nalezen. Vyberte zaměstnance ze seznamu.");
-    return;
-  }
-
-  hideNotice();
-  employeeSelect.value = employee.id;
-  selectedEmployeeId = employee.id;
-  loadAttendance();
+  countLabel.textContent = getCountText(visibleEmployees.length);
+  countLabel.hidden = false;
 }
 
 async function loadEmployees() {
-  setControlsDisabled(true);
-  showLoading("Načítání zaměstnanců…");
+  hasLoaded = false;
+  countLabel.hidden = true;
+  showLoadingState();
 
   try {
     const rows = await listEmployees();
-
     employees = sortEmployeesBySurname(rows);
-
-    setControlsDisabled(false);
-    renderEmployeeOptions();
-
-    if (employees.length === 0) {
-      showEmpty("Zatím nejsou evidováni žádní zaměstnanci.");
-      return;
-    }
-
-    if (pendingNotice) {
-      showNotice(pendingNotice);
-      pendingNotice = "";
-    }
-
-    selectLinkedEmployee();
-
-    if (!selectedEmployeeId) {
-      showEmpty("Vyberte zaměstnance.");
-    }
-  } catch (error) {
-    setControlsDisabled(true);
-    showError(
-      getLoadErrorMessage("Zaměstnance se nepodařilo načíst.", error),
-      isSessionExpired(error) ? null : loadEmployees,
-    );
+    hasLoaded = true;
+    render();
+  } catch {
+    employees = [];
+    showErrorState();
   }
 }
 
-employeeSelect.addEventListener("change", () => {
-  selectedEmployeeId = employeeSelect.value || null;
-  hideNotice();
-
-  if (selectedEmployeeId) {
-    loadAttendance();
-    return;
-  }
-
-  attendanceToken += 1;
-  showEmpty("Vyberte zaměstnance.");
-});
-
-searchInput.addEventListener("input", () => {
-  renderEmployeeOptions();
-  const nextSelectedId = employeeSelect.value || null;
-
-  if (nextSelectedId !== selectedEmployeeId) {
-    selectedEmployeeId = nextSelectedId;
-    attendanceToken += 1;
-
-    if (selectedEmployeeId) {
-      loadAttendance();
-      return;
-    }
-  }
-
-  if (selectedEmployeeId) {
-    return;
-  }
-
-  if (employees.length > 0 && filterEmployeesByName(employees, searchInput.value).length === 0) {
-    showEmpty("Žádný zaměstnanec neodpovídá hledání.");
-  } else {
-    showEmpty("Vyberte zaměstnance.");
-  }
-});
-
-monthSelect.addEventListener("change", () => {
-  if (selectedEmployeeId) {
-    loadAttendance();
-  }
-});
-
-yearSelect.addEventListener("change", () => {
-  if (selectedEmployeeId) {
-    loadAttendance();
-  }
-});
-
-retryButton.addEventListener("click", () => {
-  if (retryAction) {
-    retryAction();
-  }
-});
+searchInput.addEventListener("input", render);
+activeOnlyInput.addEventListener("change", render);
 
 async function init() {
   const session = await requireSession();
-
   if (!session) {
     return;
   }
 
-  populateMonthOptions(monthSelect);
-  populateYearOptions(yearSelect);
-
+  // Compatibility: old links used attendance.html?employeeId=...
   const rawId = new URLSearchParams(window.location.search).get("employeeId");
   const trimmedId = rawId ? rawId.trim() : "";
-
-  if (trimmedId) {
-    if (UUID_PATTERN.test(trimmedId)) {
-      linkedEmployeeId = trimmedId.toLowerCase();
-    } else {
-      pendingNotice = "Odkaz na zaměstnance není platný. Vyberte zaměstnance ze seznamu.";
-    }
+  const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (trimmedId && uuidPattern.test(trimmedId)) {
+    window.location.replace(`attendance-detail.html?employeeId=${encodeURIComponent(trimmedId.toLowerCase())}`);
+    return;
   }
 
   await loadEmployees();

@@ -363,7 +363,7 @@ async function init() {
 
   employeeId = trimmedId.toLowerCase();
 
-  attendanceLink.href = `attendance.html?employeeId=${encodeURIComponent(employeeId)}`;
+  attendanceLink.href = `attendance-detail.html?employeeId=${encodeURIComponent(employeeId)}`;
   payrollLink.href = `payroll-detail.html?employeeId=${encodeURIComponent(employeeId)}`;
 
   await loadEmployee();

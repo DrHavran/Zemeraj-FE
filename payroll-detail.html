@@ -19,13 +19,9 @@
 
     <section class="card payroll-period-card" aria-label="Výběr období">
       <div class="payroll-period-card__controls">
-        <div class="field">
+        <div class="field payroll-year-field">
           <label class="field__label" for="payroll-year">Rok</label>
           <select class="field__input" id="payroll-year" disabled></select>
-        </div>
-        <div class="field">
-          <label class="field__label" for="payroll-month">Měsíc</label>
-          <select class="field__input" id="payroll-month" disabled></select>
         </div>
       </div>
 
@@ -97,19 +93,16 @@
           <div class="field">
             <label class="field__label" for="payroll-worked-hours">Odpracované hodiny (všední dny)</label>
             <input class="field__input" id="payroll-worked-hours" name="worked_hours" type="text" inputmode="decimal" autocomplete="off">
-            <p class="field__hint">Předvyplněno z docházky, můžete upravit.</p>
           </div>
 
           <div class="field">
             <label class="field__label" for="payroll-hourly-rate">Hodinová sazba (Kč/h)</label>
             <input class="field__input" id="payroll-hourly-rate" name="hourly_rate" type="text" inputmode="decimal" autocomplete="off">
-            <p class="field__hint">Povinné.</p>
           </div>
 
           <div class="field">
             <label class="field__label" for="payroll-weekend-hours">Víkendové hodiny</label>
             <input class="field__input" id="payroll-weekend-hours" name="weekend_hours" type="text" inputmode="decimal" autocomplete="off">
-            <p class="field__hint">Předvyplněno z docházky, můžete upravit.</p>
           </div>
 
           <div class="field">
@@ -118,7 +111,6 @@
               <button class="btn btn--secondary btn--compact" id="payroll-apply-supplement" type="button">Použít 10 %</button>
             </div>
             <input class="field__input" id="payroll-weekend-supplement" name="weekend_hourly_supplement" type="text" inputmode="decimal" autocomplete="off">
-            <p class="field__hint">Příplatek nad základní sazbu.</p>
           </div>
 
           <div class="form-grid__full">
@@ -135,13 +127,11 @@
               <div class="field">
                 <label class="field__label" for="payroll-secondary-hours">Odpracované hodiny při druhé sazbě</label>
                 <input class="field__input" id="payroll-secondary-hours" name="secondary_worked_hours" type="text" inputmode="decimal" autocomplete="off">
-                <p class="field__hint">Zadávejte v násobcích 0,25 hodiny.</p>
               </div>
 
               <div class="field">
                 <label class="field__label" for="payroll-secondary-rate">Druhá hodinová sazba (Kč/h)</label>
                 <input class="field__input" id="payroll-secondary-rate" name="secondary_hourly_rate" type="text" inputmode="decimal" autocomplete="off">
-                <p class="field__hint">Plná hodinová sazba.</p>
               </div>
             </div>
           </section>
