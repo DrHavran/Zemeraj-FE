@@ -228,7 +228,7 @@
 
 .attendance-summary__list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
   gap: var(--space-4);
   margin: 0;
 }
@@ -242,6 +242,7 @@
 .attendance-summary__label {
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
+  white-space: nowrap;
 }
 
 .attendance-summary__value {
@@ -343,15 +344,18 @@
 
 .payroll-period-card__controls--with-total {
   grid-template-columns: minmax(8rem, 10rem) minmax(12rem, max-content);
+  justify-content: space-between;
 }
 
 .attendance-year-total {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+  justify-self: end;
   padding: var(--space-3) var(--space-4);
   background-color: var(--color-primary-soft);
   border-radius: var(--radius-sm);
+  text-align: right;
 }
 
 .payroll-month-overview__list {
