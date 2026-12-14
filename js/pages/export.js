@@ -1,7 +1,7 @@
 ﻿// Export page: builds an Excel workbook from saved monthly payroll records.
 
 import { requireSession } from "../auth.js";
-import { getMonthLabel, populateYearOptions } from "../lib/selection.js";
+import { getMonthLabel, populateYearOptions, sortCompaniesForSelect } from "../lib/selection.js";
 import { downloadPayrollWorkbook } from "../lib/excel.js";
 import { listCompanies } from "../services/employees.js";
 import { listPayrollRecordsForExport } from "../services/export.js";
@@ -155,12 +155,11 @@ function renderMonthOptions() {
 }
 
 function renderCompanyOptions(companies) {
-  const items = companies
+  const items = sortCompaniesForSelect(companies)
     .map((company) => ({
       id: company.id,
       label: company.name ?? "Bez názvu",
-    }))
-    .sort((first, second) => czechCollator.compare(first.label, second.label) || first.id.localeCompare(second.id));
+    }));
 
   items.push({ id: UNASSIGNED_ID, label: "Nezařazeno" });
 

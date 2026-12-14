@@ -38,6 +38,21 @@ export async function getPayrollRecord(employeeId, year, month) {
   return data;
 }
 
+export async function listPayrollRecordsByEmployeeYear(employeeId, year) {
+  const { data, error } = await supabase
+    .from("monthly_payroll_records")
+    .select("id, employee_id, month, year, worked_hours, weekend_hours, secondary_worked_hours")
+    .eq("employee_id", employeeId)
+    .eq("year", year)
+    .order("month", { ascending: true });
+
+  if (error) {
+    throw error;
+  }
+
+  return data ?? [];
+}
+
 export async function createPayrollRecord(payload) {
   const row = {
     employee_id: payload.employee_id,

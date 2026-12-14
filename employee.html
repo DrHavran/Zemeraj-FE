@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Detail zaměstnance – ZEMĚRÁJ</title>
+  <link rel="icon" href="logo.ico" type="image/x-icon">
   <link rel="stylesheet" href="css/main.css">
   <link rel="stylesheet" href="css/layout.css">
   <link rel="stylesheet" href="css/components.css">
@@ -53,13 +54,11 @@
           <select class="field__input" id="company_id" name="company_id">
             <option value="">Nezařazeno</option>
           </select>
-          <p class="field__hint">Nepovinné.</p>
         </div>
 
         <div class="field">
           <label class="field__label" for="hourly_rate">Hodinová sazba (Kč/h)</label>
           <input class="field__input" id="hourly_rate" name="hourly_rate" type="text" inputmode="decimal" autocomplete="off" placeholder="Např. 250,00">
-          <p class="field__hint">Nepovinné. Ponechte prázdné, pokud sazba není známá.</p>
         </div>
 
         <div class="field form-grid__full">
@@ -76,9 +75,9 @@
           <button class="btn btn--primary" id="employee-save" type="submit">Uložit změny</button>
         </div>
 
-        <div class="form-links form-grid__full">
-          <a id="attendance-link" href="attendance.html">Zobrazit docházku</a>
-          <a id="payroll-link" href="payroll.html">Zobrazit mzdové výkazy</a>
+        <div class="form-actions form-grid__full employee-detail-links">
+          <a class="btn btn--secondary" id="attendance-link" href="attendance.html">Zobrazit docházku</a>
+          <a class="btn btn--primary" id="payroll-link" href="payroll-detail.html">Zobrazit mzdové výkazy</a>
         </div>
       </form>
     </section>

@@ -1,6 +1,7 @@
 // Employee listing page.
 
 import { requireSession } from "../auth.js";
+import { sortCompaniesForSelect } from "../lib/selection.js";
 import { normalizeForSearch } from "../lib/text.js";
 import { listCompanies, listEmployees } from "../services/employees.js";
 
@@ -103,15 +104,10 @@ function sortEmployees(rows) {
         return -1;
       }
 
-      comparison =
-        firstRate === null ? 0 : (firstRate - secondRate) * direction;
+      comparison = firstRate === null ? 0 : (firstRate - secondRate) * direction;
     } else {
       const accessor = SORT_ACCESSORS[sortKey];
-      comparison = czechCollator.compare(
-        String(accessor(first)),
-        String(accessor(second)),
-      );
-
+      comparison = czechCollator.compare(String(accessor(first)), String(accessor(second)));
       comparison *= direction;
     }
 
@@ -124,6 +120,8 @@ function sortEmployees(rows) {
     return comparison;
   });
 }
+
+
 
 function getCountText(count) {
   let noun = "zaměstnanců";
@@ -160,18 +158,15 @@ function createOption(value, label) {
 
 function renderCompanyOptions() {
   const selectedCompanyId = companyFilter.value;
-  const sortedCompanies = [...companies].sort((first, second) =>
-    czechCollator.compare(first.name ?? "", second.name ?? ""),
-  );
+  const sortedCompanies = sortCompaniesForSelect(companies);
 
-  const options = [
-    createOption("", "Všechny firmy"),
-    createOption(UNASSIGNED_COMPANY, "Nezařazeno"),
-  ];
+  const options = [createOption("", "Všechny firmy")];
 
   for (const company of sortedCompanies) {
     options.push(createOption(company.id, company.name ?? ""));
   }
+
+  options.push(createOption(UNASSIGNED_COMPANY, "Nezařazeno"));
 
   companyFilter.replaceChildren(...options);
 
@@ -181,6 +176,8 @@ function renderCompanyOptions() {
     companyFilter.value = selectedCompanyId;
   }
 }
+
+
 
 function createCell(value) {
   const cell = document.createElement("td");
@@ -199,41 +196,39 @@ function createStatusCell(isActive) {
 
 function createEmployeeRow(employee) {
   const row = document.createElement("tr");
-  row.className = "data-table__row";
+  row.className = employee.is_active ? "data-table__row" : "data-table__row data-table__row--inactive";
 
-  if (!employee.is_active) {
-    row.classList.add("data-table__row--inactive");
-  }
-
-  const firstNameCell = document.createElement("td");
-  const link = document.createElement("a");
-  link.className = "table__link";
-  link.href = `employee.html?id=${encodeURIComponent(employee.id)}`;
-  link.textContent = employee.first_name ?? "";
-
+  const detailUrl = `employee.html?id=${encodeURIComponent(employee.id)}`;
   const fullName = [employee.first_name, employee.last_name].filter(Boolean).join(" ");
-  if (fullName) {
-    link.setAttribute("aria-label", `Otevřít detail zaměstnance ${fullName}`);
-  }
-
-  firstNameCell.append(link);
 
   row.append(
-    firstNameCell,
+    createCell(employee.first_name ?? ""),
     createCell(employee.last_name ?? ""),
-    createCell(employee.email || "—"),
-    createCell(employee.phone || "—"),
-    createCell(employee.company?.name || "—"),
+    createCell(employee.phone || "–"),
+    createCell(employee.company?.name || "–"),
     createCell(formatHourlyRate(employee.hourly_rate)),
     createStatusCell(employee.is_active === true),
   );
+
+  const actionCell = document.createElement("td");
+  actionCell.className = "table__actions";
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "btn btn--secondary btn--compact";
+  button.textContent = "Detail";
+  button.setAttribute("aria-label", fullName ? `Otevřít detail zaměstnance ${fullName}` : "Otevřít detail zaměstnance");
+  button.addEventListener("click", () => {
+    window.location.href = detailUrl;
+  });
+  actionCell.append(button);
+  row.append(actionCell);
 
   row.addEventListener("click", (event) => {
     if (event.target.closest("a, button")) {
       return;
     }
 
-    window.location.href = link.href;
+    window.location.href = detailUrl;
   });
 
   return row;

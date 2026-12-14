@@ -1,6 +1,7 @@
 // Employee detail page: loads one employee, validates the form and saves edits.
 
 import { requireSession } from "../auth.js";
+import { sortCompaniesForSelect } from "../lib/selection.js";
 import { getEmployee, listCompanies, updateEmployee } from "../services/employees.js";
 
 const UUID_PATTERN =
@@ -94,22 +95,24 @@ function createOption(value, label) {
 }
 
 function renderCompanyOptions(selectedCompanyId) {
-  const sortedCompanies = [...companies].sort((first, second) =>
-    czechCollator.compare(first.name ?? "", second.name ?? ""),
-  );
+  const sortedCompanies = sortCompaniesForSelect(companies);
 
-  const options = [createOption("", "Nezařazeno")];
-
+  const options = [];
   for (const company of sortedCompanies) {
     options.push(createOption(company.id, company.name ?? ""));
   }
+  options.push(createOption("", "Nezařazeno"));
 
   fields.company_id.replaceChildren(...options);
 
   if (sortedCompanies.some((company) => company.id === selectedCompanyId)) {
     fields.company_id.value = selectedCompanyId;
+  } else {
+    fields.company_id.value = "";
   }
 }
+
+
 
 function formatHourlyRate(value) {
   if (value === null || value === undefined || value === "") {
@@ -361,7 +364,7 @@ async function init() {
   employeeId = trimmedId.toLowerCase();
 
   attendanceLink.href = `attendance.html?employeeId=${encodeURIComponent(employeeId)}`;
-  payrollLink.href = `payroll.html?employeeId=${encodeURIComponent(employeeId)}`;
+  payrollLink.href = `payroll-detail.html?employeeId=${encodeURIComponent(employeeId)}`;
 
   await loadEmployee();
 }

@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Zaměstnanci – ZEMĚRÁJ</title>
+  <link rel="icon" href="logo.ico" type="image/x-icon">
   <link rel="stylesheet" href="css/main.css">
   <link rel="stylesheet" href="css/layout.css">
   <link rel="stylesheet" href="css/components.css">
@@ -18,7 +19,7 @@
     <section class="card filters" aria-label="Vyhledávání a filtry">
       <div class="field filters__search">
         <label class="field__label" for="employee-search">Hledat</label>
-        <input class="field__input" id="employee-search" type="search" placeholder="Jméno, e-mail nebo telefon" autocomplete="off">
+        <input class="field__input" id="employee-search" type="search" placeholder="Jméno, příjmení nebo telefon" autocomplete="off">
       </div>
 
       <div class="field filters__company">
@@ -29,7 +30,7 @@
       </div>
 
       <label class="checkbox filters__active" for="active-only">
-        <input class="checkbox__input" id="active-only" type="checkbox">
+        <input class="checkbox__input" id="active-only" type="checkbox" checked>
         <span>Pouze aktivní zaměstnanci</span>
       </label>
     </section>
@@ -50,7 +51,6 @@
                 Příjmení<span class="table-sort__arrow" aria-hidden="true">↑</span>
               </button>
             </th>
-            <th scope="col">E-mail</th>
             <th scope="col">Telefon</th>
             <th scope="col" aria-sort="none">
               <button class="table-sort" type="button" data-sort="company">
@@ -63,6 +63,7 @@
               </button>
             </th>
             <th scope="col">Stav</th>
+            <th scope="col" class="table__actions-col">Detail</th>
           </tr>
         </thead>
         <tbody id="employee-rows">

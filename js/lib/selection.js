@@ -8,6 +8,9 @@ const monthFormatter = new Intl.DateTimeFormat("cs-CZ", {
   timeZone: "UTC",
 });
 
+const COMPANY_ORDER = ["Archevia", "Ekocentrum", "Hospoda", "Bez papírů"];
+
+
 const YEAR_RANGE_BACK = 10;
 const YEAR_RANGE_FORWARD = 1;
 
@@ -66,6 +69,24 @@ export function sortEmployeesBySurname(employees) {
       czechCollator.compare(first.last_name ?? "", second.last_name ?? "") ||
       czechCollator.compare(first.first_name ?? "", second.first_name ?? ""),
   );
+}
+
+export function sortCompaniesForSelect(companies) {
+  return [...companies].sort((first, second) => {
+    const firstIndex = COMPANY_ORDER.indexOf(first?.name ?? "");
+    const secondIndex = COMPANY_ORDER.indexOf(second?.name ?? "");
+    const firstRank = firstIndex === -1 ? Number.MAX_SAFE_INTEGER : firstIndex;
+    const secondRank = secondIndex === -1 ? Number.MAX_SAFE_INTEGER : secondIndex;
+
+    if (firstRank !== secondRank) {
+      return firstRank - secondRank;
+    }
+
+    return (
+      czechCollator.compare(first?.name ?? "", second?.name ?? "") ||
+      String(first?.id ?? "").localeCompare(String(second?.id ?? ""))
+    );
+  });
 }
 
 export function getMonthLabel(month) {
