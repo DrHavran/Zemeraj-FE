@@ -353,8 +353,26 @@
 }
 
 .payroll-period-card__controls--with-total {
-  grid-template-columns: minmax(8rem, 10rem) minmax(12rem, max-content);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
   justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.payroll-period-card__left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-4);
+}
+
+.payroll-period-card__quarter {
+  justify-self: end;
+}
+
+.payroll-period-card__quarter .payroll-derived__label {
+  white-space: nowrap;
 }
 
 .attendance-year-total {
@@ -761,11 +779,28 @@
   cursor: pointer;
 }
 
+.export-fieldset__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.export-fieldset__header .field__label {
+  margin: 0;
+}
+
 .export-actions-row {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-  margin: var(--space-3) 0;
+  margin: 0;
+}
+
+.export-fieldset__header .export-actions-row {
+  margin: 0;
 }
 
 .export-months {

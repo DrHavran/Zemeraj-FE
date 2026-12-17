@@ -41,7 +41,7 @@ export async function getPayrollRecord(employeeId, year, month) {
 export async function listPayrollRecordsByEmployeeYear(employeeId, year) {
   const { data, error } = await supabase
     .from("monthly_payroll_records")
-    .select("id, employee_id, month, year, worked_hours, weekend_hours, secondary_worked_hours")
+    .select("id, employee_id, month, year, worked_hours, hourly_rate, weekend_hours, weekend_hourly_supplement, secondary_worked_hours, secondary_hourly_rate, vacation_pay, bonus, tax")
     .eq("employee_id", employeeId)
     .eq("year", year)
     .order("month", { ascending: true });

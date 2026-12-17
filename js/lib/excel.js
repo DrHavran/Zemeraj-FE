@@ -52,6 +52,20 @@ function textCell(value) {
   return { t: "s", v: String(value ?? "") };
 }
 
+// Cell styles for the original layout (bold headers, centered numbers).
+const STYLE_HEADER = { font: { bold: true }, alignment: { horizontal: "center", vertical: "center", wrapText: true } };
+const STYLE_CENTER = { alignment: { horizontal: "center", vertical: "center" } };
+const STYLE_NAME = { font: { bold: true } };
+const STYLE_SUM = { font: { bold: true } };
+const STYLE_NUMBER = { alignment: { horizontal: "center", vertical: "center" } };
+
+function styledCell(cell, style) {
+  if (cell && style) {
+    cell.s = style;
+  }
+  return cell;
+}
+
 function getTotalHours(record) {
   const worked = toFiniteNumber(record.worked_hours) ?? 0;
   const weekend = toFiniteNumber(record.weekend_hours) ?? 0;
@@ -193,33 +207,38 @@ function hoursOrBlank(value) {
 function buildOriginalSheetRows(group, year) {
   const rows = [];
   // Row 1
-  rows.push([textCell(group.name), { t: "z" }, textCell("DPP"), integerCell(year)]);
+  rows.push([
+    styledCell(textCell(group.name), STYLE_NAME),
+    { t: "z" },
+    textCell("DPP"),
+    integerCell(year),
+  ]);
   // Row 2 empty
   rows.push([]);
   // Row 3
   rows.push([
     { t: "z" }, { t: "z" }, { t: "z" }, { t: "z" }, { t: "z" }, { t: "z" },
-    textCell("práce víkend z hodin"), { t: "z" }, { t: "z" }, { t: "z" }, { t: "z" }, { t: "z" },
-    textCell("proplacené"), { t: "z" }, textCell("celkem"),
+    styledCell(textCell("práce víkend z hodin"), STYLE_HEADER), { t: "z" }, { t: "z" }, { t: "z" }, { t: "z" }, { t: "z" },
+    styledCell(textCell("proplacené"), STYLE_HEADER), { t: "z" }, styledCell(textCell("celkem"), STYLE_HEADER),
   ]);
   // Row 4
   rows.push([
     { t: "z" },
-    textCell("M"),
-    textCell("hodiny"),
-    textCell("Kč/hod"),
-    textCell("součet"),
+    styledCell(textCell("M"), STYLE_HEADER),
+    styledCell(textCell("hodiny"), STYLE_HEADER),
+    styledCell(textCell("Kč/hod"), STYLE_HEADER),
+    styledCell(textCell("součet"), STYLE_HEADER),
     { t: "z" },
-    textCell("hodiny"),
-    textCell("Kč/hod"),
-    textCell("součet"),
+    styledCell(textCell("hodiny"), STYLE_HEADER),
+    styledCell(textCell("Kč/hod"), STYLE_HEADER),
+    styledCell(textCell("součet"), STYLE_HEADER),
     { t: "z" },
-    textCell("mzda"),
-    textCell("průměr/hod"),
-    textCell("dovolená"),
-    textCell("odměny"),
-    textCell("za sazbu"),
-    textCell("daň"),
+    styledCell(textCell("mzda"), STYLE_HEADER),
+    styledCell(textCell("průměr/hod"), STYLE_HEADER),
+    styledCell(textCell("dovolená"), STYLE_HEADER),
+    styledCell(textCell("odměny"), STYLE_HEADER),
+    styledCell(textCell("za sazbu"), STYLE_HEADER),
+    styledCell(textCell("daň"), STYLE_HEADER),
   ]);
   // Row 5 empty
   rows.push([]);
@@ -258,21 +277,21 @@ function buildOriginalSheetRows(group, year) {
       const primaryRowNumber = rows.length + 1; // 1-based Excel row
       dataRowNumbers.push(primaryRowNumber);
       const primary = [];
-      primary[0] = recordIndex === 0 ? textCell(employeeName) : { t: "z" }; // A
+      primary[0] = recordIndex === 0 ? styledCell(textCell(employeeName), STYLE_NAME) : { t: "z" }; // A
       primary[1] = integerCell(record.month); // B
       primary[2] = hoursOrBlank(worked); // C
       primary[3] = moneyOrBlank(rate); // D
-      primary[4] = { t: "n", f: `=C${primaryRowNumber}*D${primaryRowNumber}`, z: MONEY_FORMAT }; // E
+      primary[4] = { t: "n", f: `C${primaryRowNumber}*D${primaryRowNumber}`, z: MONEY_FORMAT }; // E
       primary[5] = { t: "z" }; // F
       primary[6] = hoursOrBlank(weekend); // G
       primary[7] = weekend > 0 ? moneyOrBlank(weekendRate) : { t: "z" }; // H
-      primary[8] = { t: "n", f: `=G${primaryRowNumber}*H${primaryRowNumber}`, z: MONEY_FORMAT }; // I
+      primary[8] = { t: "n", f: `G${primaryRowNumber}*H${primaryRowNumber}`, z: MONEY_FORMAT }; // I
       primary[9] = { t: "z" }; // J
-      primary[10] = { t: "n", f: `=E${primaryRowNumber}+I${primaryRowNumber}`, z: MONEY_FORMAT }; // K
-      primary[11] = { t: "n", f: `=IFERROR(K${primaryRowNumber}/C${primaryRowNumber},0)`, z: MONEY_FORMAT }; // L
+      primary[10] = { t: "n", f: `E${primaryRowNumber}+I${primaryRowNumber}`, z: MONEY_FORMAT }; // K
+      primary[11] = { t: "n", f: `IFERROR(K${primaryRowNumber}/C${primaryRowNumber},0)`, z: MONEY_FORMAT }; // L
       primary[12] = moneyOrBlank(vacation); // M
       primary[13] = moneyOrBlank(bonus); // N
-      primary[14] = { t: "n", f: `=K${primaryRowNumber}+M${primaryRowNumber}+N${primaryRowNumber}`, z: MONEY_FORMAT }; // O
+      primary[14] = { t: "n", f: `K${primaryRowNumber}+M${primaryRowNumber}+N${primaryRowNumber}`, z: MONEY_FORMAT }; // O
       primary[15] = moneyOrBlank(tax); // P
       rows.push(primary);
 
@@ -285,17 +304,17 @@ function buildOriginalSheetRows(group, year) {
         sec[1] = { t: "z" }; // month omitted on secondary line like AV
         sec[2] = hoursOrBlank(secondary);
         sec[3] = moneyOrBlank(secondaryRate);
-        sec[4] = { t: "n", f: `=C${secondaryRowNumber}*D${secondaryRowNumber}`, z: MONEY_FORMAT };
+        sec[4] = { t: "n", f: `C${secondaryRowNumber}*D${secondaryRowNumber}`, z: MONEY_FORMAT };
         sec[5] = { t: "z" };
         sec[6] = { t: "z" };
         sec[7] = { t: "z" };
-        sec[8] = { t: "n", f: `=G${secondaryRowNumber}*H${secondaryRowNumber}`, z: MONEY_FORMAT };
+        sec[8] = { t: "n", f: `G${secondaryRowNumber}*H${secondaryRowNumber}`, z: MONEY_FORMAT };
         sec[9] = { t: "z" };
-        sec[10] = { t: "n", f: `=E${secondaryRowNumber}+I${secondaryRowNumber}`, z: MONEY_FORMAT };
-        sec[11] = { t: "n", f: `=IFERROR(K${secondaryRowNumber}/C${secondaryRowNumber},0)`, z: MONEY_FORMAT };
+        sec[10] = { t: "n", f: `E${secondaryRowNumber}+I${secondaryRowNumber}`, z: MONEY_FORMAT };
+        sec[11] = { t: "n", f: `IFERROR(K${secondaryRowNumber}/C${secondaryRowNumber},0)`, z: MONEY_FORMAT };
         sec[12] = { t: "z" };
         sec[13] = { t: "z" };
-        sec[14] = { t: "n", f: `=K${secondaryRowNumber}+M${secondaryRowNumber}+N${secondaryRowNumber}`, z: MONEY_FORMAT };
+        sec[14] = { t: "n", f: `K${secondaryRowNumber}+M${secondaryRowNumber}+N${secondaryRowNumber}`, z: MONEY_FORMAT };
         sec[15] = { t: "z" };
         rows.push(sec);
       }
@@ -307,22 +326,22 @@ function buildOriginalSheetRows(group, year) {
       const first = dataRowNumbers[0];
       const last = dataRowNumbers[dataRowNumbers.length - 1];
       const sumRow = [];
-      sumRow[0] = textCell("součet");
+      sumRow[0] = styledCell(textCell("součet"), STYLE_SUM);
       sumRow[1] = { t: "z" };
-      sumRow[2] = { t: "n", f: `=SUM(C${first}:C${last})`, z: MONEY_FORMAT };
+      sumRow[2] = { t: "n", f: `SUM(C${first}:C${last})`, z: MONEY_FORMAT };
       sumRow[3] = { t: "z" };
-      sumRow[4] = { t: "n", f: `=SUM(E${first}:E${last})`, z: MONEY_FORMAT };
+      sumRow[4] = { t: "n", f: `SUM(E${first}:E${last})`, z: MONEY_FORMAT };
       sumRow[5] = { t: "z" };
-      sumRow[6] = { t: "n", f: `=SUM(G${first}:G${last})`, z: MONEY_FORMAT };
+      sumRow[6] = { t: "n", f: `SUM(G${first}:G${last})`, z: MONEY_FORMAT };
       sumRow[7] = { t: "z" };
-      sumRow[8] = { t: "n", f: `=SUM(I${first}:I${last})`, z: MONEY_FORMAT };
+      sumRow[8] = { t: "n", f: `SUM(I${first}:I${last})`, z: MONEY_FORMAT };
       sumRow[9] = { t: "z" };
-      sumRow[10] = { t: "n", f: `=SUM(K${first}:K${last})`, z: MONEY_FORMAT };
-      sumRow[11] = { t: "n", f: `=IFERROR(K${sumRowNumber}/C${sumRowNumber},0)`, z: MONEY_FORMAT };
-      sumRow[12] = { t: "n", f: `=SUM(M${first}:M${last})`, z: MONEY_FORMAT };
-      sumRow[13] = { t: "n", f: `=SUM(N${first}:N${last})`, z: MONEY_FORMAT };
-      sumRow[14] = { t: "n", f: `=SUM(O${first}:O${last})`, z: MONEY_FORMAT };
-      sumRow[15] = { t: "n", f: `=SUM(P${first}:P${last})`, z: MONEY_FORMAT };
+      sumRow[10] = { t: "n", f: `SUM(K${first}:K${last})`, z: MONEY_FORMAT };
+      sumRow[11] = { t: "n", f: `IFERROR(K${sumRowNumber}/C${sumRowNumber},0)`, z: MONEY_FORMAT };
+      sumRow[12] = { t: "n", f: `SUM(M${first}:M${last})`, z: MONEY_FORMAT };
+      sumRow[13] = { t: "n", f: `SUM(N${first}:N${last})`, z: MONEY_FORMAT };
+      sumRow[14] = { t: "n", f: `SUM(O${first}:O${last})`, z: MONEY_FORMAT };
+      sumRow[15] = { t: "n", f: `SUM(P${first}:P${last})`, z: MONEY_FORMAT };
       rows.push(sumRow);
     }
 
@@ -331,6 +350,26 @@ function buildOriginalSheetRows(group, year) {
       rows.push([]);
     }
   });
+
+  // Center numeric cells in data and sum rows (skip header rows 1-4 which are styled already).
+  for (let r = 5; r < rows.length; r += 1) {
+    const row = rows[r];
+    if (!row) {
+      continue;
+    }
+    const isSumRow = row.some((cell) => cell && cell.t === "s" && cell.v === "součet");
+    for (const cell of row) {
+      if (!cell) {
+        continue;
+      }
+      if (cell.t === "n") {
+        cell.s = STYLE_NUMBER;
+      }
+      if (isSumRow && cell.t === "n") {
+        cell.s = { ...STYLE_NUMBER, font: { bold: true } };
+      }
+    }
+  }
 
   return rows;
 }

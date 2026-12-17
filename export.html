@@ -46,15 +46,16 @@
           <div class="export-months" id="export-months-grid" aria-label="Výběr měsíců"></div>
         </div>
 
-        <fieldset class="export-fieldset export-fieldset--full">
-          <legend class="field__label">Firmy v exportu</legend>
-          <div class="export-actions-row">
-            <button class="btn btn--secondary btn--compact" id="export-companies-all" type="button">Vybrat vše</button>
-            <button class="btn btn--secondary btn--compact" id="export-companies-none" type="button">Zrušit vše</button>
+        <div class="export-fieldset export-fieldset--full">
+          <div class="export-fieldset__header">
+            <p class="field__label">Firmy v exportu</p>
+            <div class="export-actions-row">
+              <button class="btn btn--secondary btn--compact" id="export-companies-all" type="button">Vybrat vše</button>
+              <button class="btn btn--secondary btn--compact" id="export-companies-none" type="button">Zrušit vše</button>
+            </div>
           </div>
           <div class="export-companies" id="export-companies-list" aria-label="Výběr firem"></div>
-          <p class="export-note">Výkazy bez přiřazené firmy se exportují do listu <strong>Nezařazeno</strong>.</p>
-        </fieldset>
+        </div>
       </div>
 
       <p class="form-error export-message" id="export-error" role="alert" hidden></p>
