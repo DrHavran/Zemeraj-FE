@@ -1,4 +1,4 @@
-﻿// Export page: builds an Excel workbook from saved monthly payroll records.
+// Export page: builds an Excel workbook from saved monthly payroll records.
 
 import { requireSession } from "../auth.js";
 import { getMonthLabel, populateYearOptions, sortCompaniesForSelect } from "../lib/selection.js";
@@ -68,7 +68,11 @@ function clearMessages() {
 
 function setBusy(busy, message = "") {
   isBusy = busy;
-  submitButton.disabled = busy || !isSelectionValid();
+  const invalid = !isSelectionValid();
+  submitButton.disabled = busy || invalid;
+  if (submitOriginalButton) {
+    submitOriginalButton.disabled = busy || invalid;
+  }
   statusLine.textContent = message;
   yearSelect.disabled = busy;
   periodYearRadio.disabled = busy;
@@ -107,7 +111,11 @@ function isSelectionValid() {
 
 function updateSubmitState() {
   if (!isBusy) {
-    submitButton.disabled = !isSelectionValid();
+    const invalid = !isSelectionValid();
+    submitButton.disabled = invalid;
+    if (submitOriginalButton) {
+      submitOriginalButton.disabled = invalid;
+    }
   }
 }
 
@@ -283,7 +291,7 @@ async function handleExport(format = "data") {
   clearMessages();
 
   if (!companiesLoaded) {
-    showError("Seznam firem je?t? nen? na?ten?. Zkuste to znovu.");
+    showError("Seznam firem ještě není načtený. Zkuste to znovu.");
     return;
   }
 
@@ -292,33 +300,33 @@ async function handleExport(format = "data") {
   const selectedCompanyIds = getSelectedCompanyIds();
 
   if (!Number.isInteger(year)) {
-    showError("Vyberte platn? rok.");
+    showError("Vyberte platný rok.");
     return;
   }
 
   if (selectedMonths.length === 0) {
-    showError("Vyberte alespo? jeden m?s?c.");
+    showError("Vyberte alespoň jeden měsíc.");
     return;
   }
 
   if (selectedCompanyIds.size === 0) {
-    showError("Vyberte alespo? jednu firmu.");
+    showError("Vyberte alespoň jednu firmu.");
     return;
   }
 
-  setBusy(true, "Na??t?n? mzdov?ch v?kaz??");
+  setBusy(true, "Načítání mzdových výkazů…");
 
   try {
     const records = await listPayrollRecordsForExport(year, selectedMonths);
     const groups = groupRecords(records, selectedCompanyIds);
 
     if (groups.length === 0) {
-      showInfo("Pro vybran? rok, obdob? a firmy nebyly nalezeny ??dn? mzdov? v?kazy.");
+      showInfo("Pro vybraný rok, období a firmy nebyly nalezeny žádné mzdové výkazy.");
       return;
     }
 
     const fileName = buildFileName(year, selectedMonths, format);
-    setBusy(true, "Vytv??en? Excel souboru?");
+    setBusy(true, "Vytváření Excel souboru…");
     if (format === "original") {
       downloadOriginalPayrollWorkbook(groups, year, fileName);
     } else {
@@ -326,8 +334,8 @@ async function handleExport(format = "data") {
     }
 
     const recordCount = groups.reduce((sum, group) => sum + group.records.length, 0);
-    const sheetLabel = groups.length === 1 ? "1 list" : `${groups.length} list?`;
-    showSuccess(`Excel soubor byl sta?en (${recordCount} z?znam?, ${sheetLabel}).`);
+    const sheetLabel = groups.length === 1 ? "1 list" : `${groups.length} listů`;
+    showSuccess(`Excel soubor byl stažen (${recordCount} záznamů, ${sheetLabel}).`);
   } catch (error) {
     showError(getLoadErrorMessage(error));
   } finally {
@@ -396,9 +404,4 @@ async function init() {
   await loadCompanies();
 }
 
-init();
-wait loadCompanies();
-}
-
-init();
 init();

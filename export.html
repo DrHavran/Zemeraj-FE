@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="cs">
 <head>
   <meta charset="utf-8">
@@ -35,39 +35,37 @@
               <span>Vybrané měsíce</span>
             </label>
           </div>
-
-          <div class="export-months" id="export-months-panel" hidden>
-            <div class="export-actions-row">
-              <button class="btn btn--secondary btn--compact" id="export-months-all" type="button">Vybrat vše</button>
-              <button class="btn btn--secondary btn--compact" id="export-months-none" type="button">Zrušit výběr</button>
-            </div>
-            <div class="export-months__grid" id="export-months-grid"></div>
-          </div>
         </fieldset>
+
+        <div class="export-fieldset export-fieldset--full" id="export-months-panel" hidden>
+          <p class="field__label">Měsíce</p>
+          <div class="export-actions-row">
+            <button class="btn btn--secondary btn--compact" id="export-months-all" type="button">Vybrat vše</button>
+            <button class="btn btn--secondary btn--compact" id="export-months-none" type="button">Zrušit vše</button>
+          </div>
+          <div class="export-months" id="export-months-grid" aria-label="Výběr měsíců"></div>
+        </div>
 
         <fieldset class="export-fieldset export-fieldset--full">
-          <legend class="field__label">Firmy</legend>
+          <legend class="field__label">Firmy v exportu</legend>
           <div class="export-actions-row">
             <button class="btn btn--secondary btn--compact" id="export-companies-all" type="button">Vybrat vše</button>
-            <button class="btn btn--secondary btn--compact" id="export-companies-none" type="button">Zrušit výběr</button>
+            <button class="btn btn--secondary btn--compact" id="export-companies-none" type="button">Zrušit vše</button>
           </div>
-          <div class="export-companies" id="export-companies-list">
-            <p class="export-muted">Načítání firem…</p>
-          </div>
+          <div class="export-companies" id="export-companies-list" aria-label="Výběr firem"></div>
+          <p class="export-note">Výkazy bez přiřazené firmy se exportují do listu <strong>Nezařazeno</strong>.</p>
         </fieldset>
       </div>
-
 
       <p class="form-error export-message" id="export-error" role="alert" hidden></p>
       <p class="form-success export-message" id="export-success" role="status" hidden></p>
-      <p class="form-info export-message" id="export-info" hidden></p>
+      <p class="export-note export-message" id="export-info" hidden></p>
 
-            <div class="form-actions export-submit-row export-submit-row--right">
+      <div class="form-actions export-submit-row export-submit-row--right">
         <p class="export-status" id="export-status" aria-live="polite"></p>
-        <button class="btn btn--primary" id="export-submit" type="button">St?hnout Excel (p?ehled)</button>
-        <button class="btn btn--secondary export-submit-original" id="export-submit-original" type="button">St?hnout Excel (p?vodn? tabulka)</button>
+        <button class="btn btn--primary" id="export-submit" type="button">Stáhnout data</button>
+        <button class="btn btn--secondary export-submit-original" id="export-submit-original" type="button">Stáhnout tabulku</button>
       </div>
-      <p class="export-note">?P?ehled? je datov? export po firm?ch. ?P?vodn? tabulka? vytvo?? se?it ve stylu p?vodn? mzdov? tabulky (jeden list na firmu).</p>
     </section>
   </main>
 

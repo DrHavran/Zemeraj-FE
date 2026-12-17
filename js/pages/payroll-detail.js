@@ -77,7 +77,6 @@ const recordValues = document.querySelector("#payroll-values");
 const recordTotalHours = document.querySelector("#payroll-total-hours");
 const recordAverageRate = document.querySelector("#payroll-average-rate");
 const yearTotal = document.querySelector("#payroll-year-total");
-const yearVacationTotal = document.querySelector("#payroll-year-vacation");
 const yearQuarterRate = document.querySelector("#payroll-year-quarter-rate");
 const editButton = document.querySelector("#payroll-edit");
 const deleteButton = document.querySelector("#payroll-delete");
@@ -386,14 +385,6 @@ function getYearTotalHours(records) {
   return hasAny ? total : 0;
 }
 
-function getYearVacationTotal(records) {
-  let total = 0;
-  for (const record of records) {
-    total = roundToTwo(total + (toFiniteNumber(record?.vacation_pay) ?? 0));
-  }
-  return total;
-}
-
 function getQuarterAverageRate(records, month) {
   const quarter = Math.floor((month - 1) / 3);
   const startMonth = quarter * 3 + 1;
@@ -437,14 +428,11 @@ function renderYearTotals() {
   if (yearTotal) {
     yearTotal.textContent = formatHours(getYearTotalHours(yearRecords));
   }
-  if (yearVacationTotal) {
-    yearVacationTotal.textContent = formatAmount(getYearVacationTotal(yearRecords));
-  }
   if (yearQuarterRate) {
     const quarter = getQuarterAverageRate(yearRecords, selectedMonth);
     const label = document.querySelector("#payroll-year-quarter-label");
     if (label) {
-      label.textContent = `Pr?m?rn? sazba za ${quarter.startMonth}.?${quarter.endMonth}. m?s?c`;
+      label.textContent = `Průměrná sazba za ${quarter.startMonth}.–${quarter.endMonth}. měsíc`;
     }
     yearQuarterRate.textContent = formatRate(quarter.averageRate);
   }
@@ -462,7 +450,7 @@ function renderMonthOverview() {
     button.type = "button";
     button.className = `payroll-month-pill${hasRecord ? " is-filled" : ""}${isSelected ? " is-selected" : ""}`;
     button.textContent = getMonthLabel(month);
-    button.title = hasRecord ? "V?kaz existuje" : "V?kaz zat?m neexistuje";
+    button.title = hasRecord ? "Výkaz existuje" : "Výkaz zatím neexistuje";
     button.disabled = isBusy || isFormOpen;
     button.addEventListener("click", () => {
       if (isBusy || isFormOpen) {
@@ -668,10 +656,7 @@ async function openCreateForm() {
     const defaults = getPayrollDefaults(employee, totals);
 
     const unknownWarning = getUnknownAttendanceWarning(totals.unknownWorkedMinutesCount);
-    const noRecordsWarning = records.length === 0
-      ? "Pro vybrané období neexistují žádné záznamy docházky. Hodiny jsou předvyplněny nulou."
-      : null;
-    const attendanceInfoMessage = [noRecordsWarning, unknownWarning].filter(Boolean).join(" ");
+    const attendanceInfoMessage = unknownWarning || "";
 
     openForm(
       {
@@ -690,11 +675,11 @@ async function openCreateForm() {
       return;
     }
 
-    // Prefill doch?zky je pomocn?, ale nesm? blokovat vytvo?en? v?kazu.
-    // Chybu na?ten? nezam??ujeme za ???dn? z?znamy?.
+    // Prefill docházky je pomocný, ale nesmí blokovat vytvoření výkazu.
+    // Chybu načtení nezaměňujeme za „žádné záznamy“.
     const defaults = getPayrollDefaults(employee, { weekdayMinutes: 0, weekendMinutes: 0 });
     const attendanceInfoMessage =
-      "Doch?zku se nepoda?ilo na??st, proto hodiny nebyly p?edvypln?ny z doch?zky. Zkontrolujte a dopl?te ?daje ru?n?.";
+      "Docházku se nepodařilo načíst, proto hodiny nebyly předvyplněny z docházky. Zkontrolujte a doplňte údaje ručně.";
 
     openForm(
       {
@@ -709,7 +694,7 @@ async function openCreateForm() {
       true,
     );
 
-    showNotice(getLoadErrorMessage("Z?znamy doch?zky se nepoda?ilo na??st.", error));
+    showNotice(getLoadErrorMessage("Záznamy docházky se nepodařilo načíst.", error));
   } finally {
     if (token === prefillToken) {
       isBusy = false;

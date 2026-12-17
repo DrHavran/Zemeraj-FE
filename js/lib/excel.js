@@ -199,27 +199,27 @@ function buildOriginalSheetRows(group, year) {
   // Row 3
   rows.push([
     { t: "z" }, { t: "z" }, { t: "z" }, { t: "z" }, { t: "z" }, { t: "z" },
-    textCell("pr?ce v?kend z hodin"), { t: "z" }, { t: "z" }, { t: "z" }, { t: "z" }, { t: "z" },
-    textCell("proplacen?"), { t: "z" }, textCell("celkem"),
+    textCell("práce víkend z hodin"), { t: "z" }, { t: "z" }, { t: "z" }, { t: "z" }, { t: "z" },
+    textCell("proplacené"), { t: "z" }, textCell("celkem"),
   ]);
   // Row 4
   rows.push([
     { t: "z" },
     textCell("M"),
     textCell("hodiny"),
-    textCell("K?/hod"),
-    textCell("sou?et"),
+    textCell("Kč/hod"),
+    textCell("součet"),
     { t: "z" },
     textCell("hodiny"),
-    textCell("K?/hod"),
-    textCell("sou?et"),
+    textCell("Kč/hod"),
+    textCell("součet"),
     { t: "z" },
     textCell("mzda"),
-    textCell("pr?m?r/hod"),
-    textCell("dovolen?"),
-    textCell("odm?ny"),
+    textCell("průměr/hod"),
+    textCell("dovolená"),
+    textCell("odměny"),
     textCell("za sazbu"),
-    textCell("da?"),
+    textCell("daň"),
   ]);
   // Row 5 empty
   rows.push([]);
@@ -307,7 +307,7 @@ function buildOriginalSheetRows(group, year) {
       const first = dataRowNumbers[0];
       const last = dataRowNumbers[dataRowNumbers.length - 1];
       const sumRow = [];
-      sumRow[0] = textCell("sou?et");
+      sumRow[0] = textCell("součet");
       sumRow[1] = { t: "z" };
       sumRow[2] = { t: "n", f: `=SUM(C${first}:C${last})`, z: MONEY_FORMAT };
       sumRow[3] = { t: "z" };
