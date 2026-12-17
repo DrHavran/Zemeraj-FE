@@ -11,6 +11,7 @@ import {
   formatRate,
   getEffectiveWeekendRate,
   getPayrollDefaults,
+  getUnknownAttendanceWarning,
   hasSecondaryRate,
   parsePayrollNumber,
   roundToTwo,
@@ -74,6 +75,10 @@ const recordTitle = document.querySelector("#payroll-record-title");
 const recordMeta = document.querySelector("#payroll-record-meta");
 const recordValues = document.querySelector("#payroll-values");
 const recordTotalHours = document.querySelector("#payroll-total-hours");
+const recordAverageRate = document.querySelector("#payroll-average-rate");
+const yearTotal = document.querySelector("#payroll-year-total");
+const yearVacationTotal = document.querySelector("#payroll-year-vacation");
+const yearQuarterRate = document.querySelector("#payroll-year-quarter-rate");
 const editButton = document.querySelector("#payroll-edit");
 const deleteButton = document.querySelector("#payroll-delete");
 
@@ -91,6 +96,7 @@ const secondarySection = document.querySelector("#payroll-secondary-section");
 const addSecondaryButton = document.querySelector("#payroll-add-secondary");
 const removeSecondaryButton = document.querySelector("#payroll-remove-secondary");
 const formTotalHours = document.querySelector("#payroll-form-total-hours");
+const formAverageRate = document.querySelector("#payroll-form-average-rate");
 
 const fields = {};
 for (const { key } of PAYROLL_NUMERIC_FIELDS) {
@@ -263,10 +269,37 @@ function clearSecondaryFields() {
   fields.secondary_hourly_rate.removeAttribute("aria-invalid");
 }
 
+function getAverageHourlyRate({ workedHours, weekendHours, secondaryHours, hourlyRate, weekendSupplement, secondaryRate }) {
+  const hours = [workedHours, weekendHours, secondaryHours];
+  const rates = [hourlyRate, hourlyRate === null || weekendSupplement === null ? null : roundToTwo(hourlyRate + weekendSupplement), secondaryRate];
+
+  let totalHours = 0;
+  let totalPay = 0;
+
+  for (let index = 0; index < hours.length; index += 1) {
+    const value = toFiniteNumber(hours[index]);
+    const rate = toFiniteNumber(rates[index]);
+    if (value === null || value <= 0 || rate === null) {
+      continue;
+    }
+    totalHours = roundToTwo(totalHours + value);
+    totalPay = roundToTwo(totalPay + roundToTwo(value * rate));
+  }
+
+  if (totalHours <= 0) {
+    return null;
+  }
+
+  return roundToTwo(totalPay / totalHours);
+}
+
 function updateFormDerived() {
   const worked = parsePayrollNumber(fields.worked_hours.value);
   const weekend = parsePayrollNumber(fields.weekend_hours.value);
   const secondary = parsePayrollNumber(fields.secondary_worked_hours.value);
+  const hourlyRate = parsePayrollNumber(fields.hourly_rate.value);
+  const weekendSupplement = parsePayrollNumber(fields.weekend_hourly_supplement.value);
+  const secondaryRate = parsePayrollNumber(fields.secondary_hourly_rate.value);
 
   const total =
     worked.error || weekend.error || secondary.error
@@ -274,6 +307,20 @@ function updateFormDerived() {
       : roundToTwo(worked.value + weekend.value + secondary.value);
 
   formTotalHours.textContent = formatHours(total);
+
+  const averageRate =
+    worked.error || weekend.error || secondary.error || hourlyRate.error || weekendSupplement.error || secondaryRate.error
+      ? null
+      : getAverageHourlyRate({
+          workedHours: worked.value,
+          weekendHours: weekend.value,
+          secondaryHours: secondary.value,
+          hourlyRate: hourlyRate.value,
+          weekendSupplement: weekendSupplement.value,
+          secondaryRate: String(fields.secondary_hourly_rate.value ?? "").trim() === "" ? null : secondaryRate.value,
+        });
+
+  formAverageRate.textContent = formatRate(averageRate);
 }
 
 function applyAutoSupplement({ force = false } = {}) {
@@ -321,6 +368,88 @@ function showFormError(message, field) {
   }
 }
 
+function getYearTotalHours(records) {
+  let total = 0;
+  let hasAny = false;
+
+  for (const record of records) {
+    const worked = toFiniteNumber(record?.worked_hours);
+    const weekend = toFiniteNumber(record?.weekend_hours);
+    const secondary = toFiniteNumber(record?.secondary_worked_hours) ?? 0;
+    if (worked === null && weekend === null) {
+      continue;
+    }
+    total = roundToTwo(total + (worked ?? 0) + (weekend ?? 0) + secondary);
+    hasAny = true;
+  }
+
+  return hasAny ? total : 0;
+}
+
+function getYearVacationTotal(records) {
+  let total = 0;
+  for (const record of records) {
+    total = roundToTwo(total + (toFiniteNumber(record?.vacation_pay) ?? 0));
+  }
+  return total;
+}
+
+function getQuarterAverageRate(records, month) {
+  const quarter = Math.floor((month - 1) / 3);
+  const startMonth = quarter * 3 + 1;
+  const endMonth = startMonth + 2;
+  const quarterRecords = records.filter((record) => {
+    const value = Number(record?.month);
+    return Number.isInteger(value) && value >= startMonth && value <= endMonth;
+  });
+
+  let totalHours = 0;
+  let totalPay = 0;
+  for (const record of quarterRecords) {
+    const worked = toFiniteNumber(record?.worked_hours) ?? 0;
+    const weekend = toFiniteNumber(record?.weekend_hours) ?? 0;
+    const secondary = toFiniteNumber(record?.secondary_worked_hours) ?? 0;
+    const rate = toFiniteNumber(record?.hourly_rate);
+    const weekendRate = getEffectiveWeekendRate(record);
+    const secondaryRate = toFiniteNumber(record?.secondary_hourly_rate);
+
+    const add = (hours, unitRate) => {
+      if (!Number.isFinite(hours) || hours <= 0 || !Number.isFinite(unitRate)) {
+        return;
+      }
+      totalHours = roundToTwo(totalHours + hours);
+      totalPay = roundToTwo(totalPay + roundToTwo(hours * unitRate));
+    };
+
+    add(worked, rate);
+    add(weekend, weekendRate);
+    add(secondary, secondaryRate);
+  }
+
+  return {
+    startMonth,
+    endMonth,
+    averageRate: totalHours > 0 ? roundToTwo(totalPay / totalHours) : null,
+  };
+}
+
+function renderYearTotals() {
+  if (yearTotal) {
+    yearTotal.textContent = formatHours(getYearTotalHours(yearRecords));
+  }
+  if (yearVacationTotal) {
+    yearVacationTotal.textContent = formatAmount(getYearVacationTotal(yearRecords));
+  }
+  if (yearQuarterRate) {
+    const quarter = getQuarterAverageRate(yearRecords, selectedMonth);
+    const label = document.querySelector("#payroll-year-quarter-label");
+    if (label) {
+      label.textContent = `Pr?m?rn? sazba za ${quarter.startMonth}.?${quarter.endMonth}. m?s?c`;
+    }
+    yearQuarterRate.textContent = formatRate(quarter.averageRate);
+  }
+}
+
 function renderMonthOverview() {
   monthOverview.replaceChildren();
   const activeMonth = selectedMonth;
@@ -333,7 +462,7 @@ function renderMonthOverview() {
     button.type = "button";
     button.className = `payroll-month-pill${hasRecord ? " is-filled" : ""}${isSelected ? " is-selected" : ""}`;
     button.textContent = getMonthLabel(month);
-    button.title = hasRecord ? "Výkaz existuje" : "Výkaz zatím neexistuje";
+    button.title = hasRecord ? "V?kaz existuje" : "V?kaz zat?m neexistuje";
     button.disabled = isBusy || isFormOpen;
     button.addEventListener("click", () => {
       if (isBusy || isFormOpen) {
@@ -346,6 +475,8 @@ function renderMonthOverview() {
     });
     monthOverview.append(button);
   }
+
+  renderYearTotals();
 }
 
 async function loadYearOverview() {
@@ -409,6 +540,16 @@ function renderRecord(record) {
   const secondary = toFiniteNumber(record.secondary_worked_hours) ?? 0;
   const total = worked === null || weekend === null ? null : roundToTwo(worked + weekend + secondary);
   recordTotalHours.textContent = formatHours(total);
+  recordAverageRate.textContent = formatRate(
+    getAverageHourlyRate({
+      workedHours: record.worked_hours,
+      weekendHours: record.weekend_hours,
+      secondaryHours: record.secondary_worked_hours,
+      hourlyRate: record.hourly_rate,
+      weekendSupplement: record.weekend_hourly_supplement,
+      secondaryRate: record.secondary_hourly_rate,
+    }),
+  );
 
   noRecordPanel.hidden = true;
   formPanel.hidden = true;
@@ -477,7 +618,10 @@ function openForm(context, values, showAttendanceInfo) {
 
   writeForm(values);
   hideFormMessages();
-  setSecondarySectionVisible(hasSecondaryRate(values));
+  const showSecondary = hasSecondaryRate(values);
+  setSecondarySectionVisible(showSecondary);
+  addSecondaryButton.hidden = showSecondary;
+  removeSecondaryButton.hidden = !showSecondary;
 
   attendanceInfo.textContent = context.attendanceInfoMessage || "";
   attendanceInfo.hidden = context.mode !== "create" || !context.attendanceInfoMessage;
@@ -546,10 +690,26 @@ async function openCreateForm() {
       return;
     }
 
-    showError(
-      getLoadErrorMessage("Záznamy docházky se nepodařilo načíst.", error),
-      isSessionExpired(error) ? null : openCreateForm,
+    // Prefill doch?zky je pomocn?, ale nesm? blokovat vytvo?en? v?kazu.
+    // Chybu na?ten? nezam??ujeme za ???dn? z?znamy?.
+    const defaults = getPayrollDefaults(employee, { weekdayMinutes: 0, weekendMinutes: 0 });
+    const attendanceInfoMessage =
+      "Doch?zku se nepoda?ilo na??st, proto hodiny nebyly p?edvypln?ny z doch?zky. Zkontrolujte a dopl?te ?daje ru?n?.";
+
+    openForm(
+      {
+        mode: "create",
+        recordId: null,
+        employeeId,
+        month: period.month,
+        year: period.year,
+        attendanceInfoMessage,
+      },
+      defaults,
+      true,
     );
+
+    showNotice(getLoadErrorMessage("Z?znamy doch?zky se nepoda?ilo na??st.", error));
   } finally {
     if (token === prefillToken) {
       isBusy = false;

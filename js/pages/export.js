@@ -2,7 +2,7 @@
 
 import { requireSession } from "../auth.js";
 import { getMonthLabel, populateYearOptions, sortCompaniesForSelect } from "../lib/selection.js";
-import { downloadPayrollWorkbook } from "../lib/excel.js";
+import { downloadOriginalPayrollWorkbook, downloadPayrollWorkbook } from "../lib/excel.js";
 import { listCompanies } from "../services/employees.js";
 import { listPayrollRecordsForExport } from "../services/export.js";
 
@@ -19,6 +19,7 @@ const companiesList = document.querySelector("#export-companies-list");
 const companiesAllButton = document.querySelector("#export-companies-all");
 const companiesNoneButton = document.querySelector("#export-companies-none");
 const submitButton = document.querySelector("#export-submit");
+const submitOriginalButton = document.querySelector("#export-submit-original");
 const errorBox = document.querySelector("#export-error");
 const successBox = document.querySelector("#export-success");
 const infoBox = document.querySelector("#export-info");
@@ -264,16 +265,17 @@ function groupRecords(records, selectedCompanyIds) {
   return result;
 }
 
-function buildFileName(year, selectedMonths) {
+function buildFileName(year, selectedMonths, format = "data") {
+  const prefix = format === "original" ? "Zemeraj-mzdove-vykazy-puvodni" : "Zemeraj-mzdove-vykazy";
   if (selectedMonths.length === 12) {
-    return `Zemeraj-mzdove-vykazy-${year}.xlsx`;
+    return `${prefix}-${year}.xlsx`;
   }
 
   const suffix = selectedMonths.map((month) => String(month).padStart(2, "0")).join("-");
-  return `Zemeraj-mzdove-vykazy-${year}-${suffix}.xlsx`;
+  return `${prefix}-${year}-${suffix}.xlsx`;
 }
 
-async function handleExport() {
+async function handleExport(format = "data") {
   if (isBusy) {
     return;
   }
@@ -281,7 +283,7 @@ async function handleExport() {
   clearMessages();
 
   if (!companiesLoaded) {
-    showError("Seznam firem ještě není načtený. Zkuste to znovu.");
+    showError("Seznam firem je?t? nen? na?ten?. Zkuste to znovu.");
     return;
   }
 
@@ -290,38 +292,42 @@ async function handleExport() {
   const selectedCompanyIds = getSelectedCompanyIds();
 
   if (!Number.isInteger(year)) {
-    showError("Vyberte platný rok.");
+    showError("Vyberte platn? rok.");
     return;
   }
 
   if (selectedMonths.length === 0) {
-    showError("Vyberte alespoň jeden měsíc.");
+    showError("Vyberte alespo? jeden m?s?c.");
     return;
   }
 
   if (selectedCompanyIds.size === 0) {
-    showError("Vyberte alespoň jednu firmu.");
+    showError("Vyberte alespo? jednu firmu.");
     return;
   }
 
-  setBusy(true, "Načítání mzdových výkazů…");
+  setBusy(true, "Na??t?n? mzdov?ch v?kaz??");
 
   try {
     const records = await listPayrollRecordsForExport(year, selectedMonths);
     const groups = groupRecords(records, selectedCompanyIds);
 
     if (groups.length === 0) {
-      showInfo("Pro vybraný rok, období a firmy nebyly nalezeny žádné mzdové výkazy.");
+      showInfo("Pro vybran? rok, obdob? a firmy nebyly nalezeny ??dn? mzdov? v?kazy.");
       return;
     }
 
-    const fileName = buildFileName(year, selectedMonths);
-    setBusy(true, "Vytváření Excel souboru…");
-    downloadPayrollWorkbook(groups, fileName);
+    const fileName = buildFileName(year, selectedMonths, format);
+    setBusy(true, "Vytv??en? Excel souboru?");
+    if (format === "original") {
+      downloadOriginalPayrollWorkbook(groups, year, fileName);
+    } else {
+      downloadPayrollWorkbook(groups, fileName);
+    }
 
     const recordCount = groups.reduce((sum, group) => sum + group.records.length, 0);
-    const sheetLabel = groups.length === 1 ? "1 list" : `${groups.length} listů`;
-    showSuccess(`Excel soubor byl stažen (${recordCount} záznamů, ${sheetLabel}).`);
+    const sheetLabel = groups.length === 1 ? "1 list" : `${groups.length} list?`;
+    showSuccess(`Excel soubor byl sta?en (${recordCount} z?znam?, ${sheetLabel}).`);
   } catch (error) {
     showError(getLoadErrorMessage(error));
   } finally {
@@ -332,6 +338,9 @@ async function handleExport() {
 async function loadCompanies() {
   companiesLoaded = false;
   submitButton.disabled = true;
+  if (submitOriginalButton) {
+    submitOriginalButton.disabled = true;
+  }
   companiesList.replaceChildren();
   const loading = document.createElement("p");
   loading.className = "export-muted";
@@ -365,7 +374,10 @@ function bindEvents() {
   monthsNoneButton.addEventListener("click", () => setAll("[data-export-month]", false));
   companiesAllButton.addEventListener("click", () => setAll("[data-export-company]", true));
   companiesNoneButton.addEventListener("click", () => setAll("[data-export-company]", false));
-  submitButton.addEventListener("click", handleExport);
+  submitButton.addEventListener("click", () => handleExport("data"));
+  if (submitOriginalButton) {
+    submitOriginalButton.addEventListener("click", () => handleExport("original"));
+  }
   yearSelect.addEventListener("change", () => {
     clearMessages();
   });
@@ -384,4 +396,9 @@ async function init() {
   await loadCompanies();
 }
 
+init();
+wait loadCompanies();
+}
+
+init();
 init();

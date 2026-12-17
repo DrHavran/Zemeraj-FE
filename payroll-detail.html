@@ -18,10 +18,22 @@
     </header>
 
     <section class="card payroll-period-card" aria-label="Výběr období">
-      <div class="payroll-period-card__controls">
+      <div class="payroll-period-card__controls payroll-period-card__controls--with-total">
         <div class="field payroll-year-field">
           <label class="field__label" for="payroll-year">Rok</label>
           <select class="field__input" id="payroll-year" disabled></select>
+        </div>
+        <div class="attendance-year-total">
+          <span class="payroll-derived__label">Celkem odpracov?no za rok</span>
+          <strong class="payroll-derived__value" id="payroll-year-total">?</strong>
+        </div>
+        <div class="attendance-year-total">
+          <span class="payroll-derived__label">Dovolen? za rok</span>
+          <strong class="payroll-derived__value" id="payroll-year-vacation">?</strong>
+        </div>
+        <div class="attendance-year-total">
+          <span class="payroll-derived__label" id="payroll-year-quarter-label">Pr?m?rn? sazba za ?tvrtlet?</span>
+          <strong class="payroll-derived__value" id="payroll-year-quarter-rate">?</strong>
         </div>
       </div>
 
@@ -74,6 +86,10 @@
             <span class="payroll-derived__label">Celkem odpracováno</span>
             <strong class="payroll-derived__value" id="payroll-total-hours">–</strong>
           </div>
+            <div class="payroll-derived__item">
+              <span class="payroll-derived__label">Pr?m?rn? hodinov? sazba</span>
+              <strong class="payroll-derived__value" id="payroll-average-rate">?</strong>
+            </div>
         </div>
       </section>
 
@@ -155,6 +171,10 @@
             <div class="payroll-derived__item">
               <span class="payroll-derived__label">Celkem odpracováno</span>
               <strong class="payroll-derived__value" id="payroll-form-total-hours">–</strong>
+            </div>
+            <div class="payroll-derived__item">
+              <span class="payroll-derived__label">Pr?m?rn? hodinov? sazba</span>
+              <strong class="payroll-derived__value" id="payroll-form-average-rate">?</strong>
             </div>
           </div>
 

@@ -8,7 +8,7 @@ const monthFormatter = new Intl.DateTimeFormat("cs-CZ", {
   timeZone: "UTC",
 });
 
-const COMPANY_ORDER = ["Archevia", "Ekocentrum", "Hospoda", "Bez papírů"];
+const COMPANY_ORDER = ["Archevia", "Ekocentrum", "Hospoda"];
 
 
 const YEAR_RANGE_BACK = 10;
