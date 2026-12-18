@@ -360,14 +360,15 @@
   gap: var(--space-4);
 }
 
-.payroll-period-card__left {
+.payroll-period-card__totals {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
+  justify-content: flex-end;
   gap: var(--space-4);
 }
 
-.payroll-period-card__quarter {
+.payroll-period-card__totals .attendance-year-total {
   justify-self: end;
 }
 
