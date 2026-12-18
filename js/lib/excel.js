@@ -1,7 +1,7 @@
 ﻿// Excel workbook generation for payroll export.
 // Uses the vendored SheetJS Community Edition build (Apache-2.0).
 
-import * as XLSX from "../vendor/xlsx-js-style-1.2.0.mjs";
+import * as XLSX from "../vendor/xlsx-0.20.3.mjs";
 
 const EXPORT_HEADERS = [
   "Zaměstnanec",
